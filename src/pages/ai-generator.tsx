@@ -1,3 +1,4 @@
+import { event } from '@/lib/ga';
 import { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -71,6 +72,79 @@ export default function AIGeneratorPage({
 
   const { usageState, incrementUsage, checkUsage } = useAIUsage();
 
+  const [buying, setBuying] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const readOrder = async (payload: Record<string, unknown>) => {
+    const response = await fetch('/api/stripe/avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error('Order unavailable');
+    return response.json();
+  };
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const order = query.get('unlock') || query.get('preview');
+    if (!order || isAuthLoading) return undefined;
+    if (!user?.id) {
+      setIsAuthModalOpen(true);
+      return undefined;
+    }
+    let active = true;
+    setRecovering(true);
+    readOrder({ order })
+      .then((data) => {
+        if (!active) return;
+        setGeneratedResult({ image: data.image, isPaid: data.paid, order });
+        if (data.paid) {
+          event({
+            action: 'avatar_unlock_verified',
+            params: { source: 'return' },
+          });
+        } else if (query.has('unlock'))
+          toast.error(t('ai.downloadUpgrade.pending'));
+        document.getElementById('ai-generator')?.scrollIntoView();
+      })
+      .catch(() => {
+        if (active) toast.error(t('ai.downloadUpgrade.retry'));
+      })
+      .finally(() => {
+        if (active) setRecovering(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, isAuthLoading, t]);
+
+  const buyOriginal = async () => {
+    if (!generatedResult || buying) return;
+    setBuying(true);
+    event({ action: 'avatar_unlock_click', params: {} });
+    try {
+      const data = await readOrder({
+        offer: generatedResult.offer,
+        order: generatedResult.order,
+        checkout: true,
+      });
+      if (data.paid) {
+        setGeneratedResult({ image: data.image, isPaid: true });
+        setIsDownloadPromptOpen(false);
+      } else if (data.url) {
+        event({
+          action: 'begin_checkout',
+          params: { item_name: 'avatar', currency: 'USD', value: 1.99 },
+        });
+        window.location.assign(data.url);
+      } else throw new Error('Checkout unavailable');
+    } catch {
+      event({ action: 'checkout_error', params: { item_name: 'avatar' } });
+      toast.error(t('pricing.upgradeModal.checkoutError'));
+    } finally {
+      setBuying(false);
+    }
+  };
+
   // Check for success/canceled query params from Stripe
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -137,7 +211,12 @@ export default function AIGeneratorPage({
       if (data.success && data.image) {
         setGeneratedResult({
           image: data.image,
+          offer: data.offer,
           isPaid: data.isPaid === true,
+        });
+        event({
+          action: 'avatar_generated',
+          params: { mode, paid: !!data.isPaid },
         });
         await incrementUsage();
         toast.success('Avatar generated successfully!');
@@ -157,6 +236,10 @@ export default function AIGeneratorPage({
     if (!generatedResult) return;
 
     if (!generatedResult.isPaid && !isDownloadPromptOpen) {
+      event({
+        action: 'avatar_offer_view',
+        params: { single: !!(generatedResult.offer || generatedResult.order) },
+      });
       setIsDownloadPromptOpen(true);
       return;
     }
@@ -165,6 +248,10 @@ export default function AIGeneratorPage({
     link.href = generatedResult.image;
     link.download = `notion-avatar-ai-${Date.now()}.png`;
     document.body.appendChild(link);
+    event({
+      action: 'avatar_download',
+      params: { paid: !!generatedResult?.isPaid },
+    });
     link.click();
     document.body.removeChild(link);
     setIsDownloadPromptOpen(false);
@@ -176,6 +263,10 @@ export default function AIGeneratorPage({
     link.href = generatedImage;
     link.download = `notion-avatar-ai-${Date.now()}.png`;
     document.body.appendChild(link);
+    event({
+      action: 'avatar_download',
+      params: { paid: !!generatedResult?.isPaid },
+    });
     link.click();
     document.body.removeChild(link);
     setIsDownloadPromptOpen(false);
@@ -297,7 +388,7 @@ export default function AIGeneratorPage({
   );
 
   const renderContent = () => {
-    if (isGenerating) {
+    if (isGenerating || recovering) {
       return <GeneratingStatus />;
     }
 
@@ -493,6 +584,12 @@ export default function AIGeneratorPage({
           }}
         />
         <DownloadUpgradePrompt
+          onBuy={
+            generatedResult && (generatedResult.offer || generatedResult.order)
+              ? buyOriginal
+              : undefined
+          }
+          buying={buying}
           isOpen={isDownloadPromptOpen}
           onClose={() => setIsDownloadPromptOpen(false)}
           onUpgrade={() => {

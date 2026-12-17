@@ -24,6 +24,8 @@ function load(file, imports = {}, globals = {}) {
     process: { env: {} },
     console: { error() {} },
     require(name) {
+      if (name === '@/lib/ga') return { event() {} };
+      if (name === '@/lib/unlock') return require('./unlock-helper.cjs');
       if (!(name in imports)) throw Error(`Unexpected import ${name}`);
       return imports[name];
     },

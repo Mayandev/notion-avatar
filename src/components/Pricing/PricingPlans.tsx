@@ -1,3 +1,4 @@
+import { event } from '@/lib/ga';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'next-i18next';
@@ -71,11 +72,13 @@ export default function PricingPlans({
       const data = await response.json();
 
       if (data.url) {
+        event({ action: 'begin_checkout', params: { item_name: priceType } });
         window.location.href = data.url;
       } else {
         throw new Error(data.error || 'Failed to create checkout');
       }
     } catch {
+      event({ action: 'checkout_error', params: { item_name: priceType } });
       toast.error(t('pricing.checkoutError'));
     } finally {
       setLoadingPlan(null);

@@ -27,7 +27,13 @@ import { QueryClient, dehydrate } from '@tanstack/react-query';
 import { getAccountState } from '@/lib/account';
 import { isProActive } from '@/lib/subscription';
 
-export default function AccountPage() {
+export default function AccountPage({
+  orders = [],
+  owner,
+}: {
+  orders?: Array<{ id: string; created_at: string; paid_at: string | null }>;
+  owner?: string;
+}) {
   const { t } = useTranslation('common');
   const router = useRouter();
   const {
@@ -509,6 +515,31 @@ export default function AccountPage() {
               )}
             </div>
 
+            {owner === user.id && orders.length > 0 && (
+              <section className="p-6 border rounded-xl mb-6">
+                <h2 className="font-bold mb-3">
+                  {t('ai.downloadUpgrade.orders')}
+                </h2>
+                {orders.map((order) => (
+                  <Link
+                    key={order.id}
+                    className="block underline py-2"
+                    href={`/ai-generator?${
+                      order.paid_at ? 'unlock' : 'preview'
+                    }=${order.id}`}
+                  >
+                    {new Date(order.created_at)
+                      .toISOString()
+                      .slice(0, 16)
+                      .replace('T', ' ')}{' '}
+                    UTC ·{' '}
+                    {order.paid_at
+                      ? t('ai.download')
+                      : t('ai.downloadUpgrade.title')}
+                  </Link>
+                ))}
+              </section>
+            )}
             {/* Usage History */}
             <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 mb-4">
@@ -857,12 +888,21 @@ export async function getServerSideProps(
       createServiceClient(),
     );
   }
+  const { data: orders } = await createServiceClient()
+    .from('avatar_unlocks')
+    .select('id,created_at,paid_at')
+    .eq('user_id', user.id)
+    .not('session_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(100);
   const cache = new QueryClient();
   cache.setQueryData(['accountState'], account);
   cache.setQueryData(['purchasedPacks', user.id], packs);
   cache.setQueryData(['usageHistory', user.id, 10], history);
   return {
     props: {
+      orders: orders || [],
+      owner: user.id,
       dehydratedState: dehydrate(cache),
       ...(await serverSideTranslations(context.locale, ['common'])),
     },

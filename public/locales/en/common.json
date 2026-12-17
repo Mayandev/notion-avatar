@@ -156,6 +156,12 @@
     "unlockStyles": "Unlock more styles with Pro",
     "watermarkHint": "Free tier includes watermark. Upgrade to Pro for watermark-free downloads.",
     "downloadUpgrade": {
+      "buy": "Unlock original · $1.99",
+      "single": "This avatar without a watermark. One payment, no subscription. We save the result at checkout for up to 49 hours if unpaid, or 30 days if paid.",
+      "pending": "Payment pending. Refresh to check again.",
+      "retry": "Sign in with the original account and refresh to retry.",
+      "orders": "Avatar orders",
+
       "title": "Get Watermark-Free Downloads",
       "description": "Upgrade to Pro for high-quality, watermark-free avatar downloads.",
       "upgrade": "Upgrade to Pro",

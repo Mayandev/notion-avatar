@@ -156,6 +156,12 @@
     "unlockStyles": "升級 Pro 解鎖更多風格",
     "watermarkHint": "免費版包含浮水印，升級 Pro 取得無浮水印下載。",
     "downloadUpgrade": {
+      "buy": "解鎖無浮水印原圖 · US$1.99",
+      "single": "僅購買這張頭像，不自動續費。結帳後保存生成結果，未付款最多保留 49 小時，付款後可下載 30 天。",
+      "pending": "付款確認中，請重新整理。",
+      "retry": "請以原帳號登入後重新整理。",
+      "orders": "頭像訂單",
+
       "title": "取得無浮水印下載",
       "description": "升級 Pro 享受高畫質無浮水印頭像下載。",
       "upgrade": "升級 Pro",

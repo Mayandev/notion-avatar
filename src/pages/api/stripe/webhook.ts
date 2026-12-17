@@ -1,4 +1,5 @@
 /* eslint-disable no-console */
+import { settleUnlock } from '@/lib/unlock';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import Stripe from 'stripe';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -88,6 +89,10 @@ async function fulfill(db: Store, session: Stripe.Checkout.Session) {
   const type = session.metadata?.price_type;
   if (!userId || !type) throw new Error('Missing checkout metadata');
   if (session.payment_status !== 'paid') return;
+  if (type === 'avatar') {
+    await settleUnlock(db, session);
+    return;
+  }
   if (type === 'monthly' || type === 'yearly') {
     const id = objectId(session.subscription);
     if (!id) throw new Error('Missing subscription');

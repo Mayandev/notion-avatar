@@ -152,6 +152,12 @@
     "unlockStyles": "Desbloquea más estilos con Pro",
     "watermarkHint": "El plan gratuito incluye marca de agua. Mejora a Pro para descargas sin marca de agua.",
     "downloadUpgrade": {
+      "buy": "Original sin marca de agua · US$1.99",
+      "single": "Solo este avatar, sin suscripción. Al iniciar la compra se guarda hasta 49 h sin pago o 30 días si pagas.",
+      "pending": "Pago pendiente. Actualiza la página.",
+      "retry": "Inicia sesión con la cuenta original y actualiza.",
+      "orders": "Pedidos de avatares",
+
       "title": "Descargas sin marca de agua",
       "description": "Mejora a Pro para descargas de avatares en alta calidad y sin marca de agua.",
       "upgrade": "Mejorar a Pro",

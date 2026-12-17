@@ -156,6 +156,12 @@
     "unlockStyles": "升级 Pro 解锁更多风格",
     "watermarkHint": "免费版包含水印，升级 Pro 获取无水印下载。",
     "downloadUpgrade": {
+      "buy": "解锁无水印原图 · US$1.99",
+      "single": "仅购买这张头像，不自动续费。进入结账后会保存生成结果，未付款最多保留 49 小时，已付款可下载 30 天。",
+      "pending": "付款确认中，请刷新查看。",
+      "retry": "请使用原账户登录后刷新重试。",
+      "orders": "头像订单",
+
       "title": "获取无水印下载",
       "description": "升级 Pro 享受高清无水印头像下载。",
       "upgrade": "升级 Pro",

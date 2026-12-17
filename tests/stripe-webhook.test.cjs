@@ -45,6 +45,25 @@ function fixture() {
   };
   const db = {
     from(table) {
+      if (table === 'avatar_unlocks')
+        return {
+          update(row) {
+            const filters = {};
+            return {
+              eq(k, v) {
+                filters[k] = v;
+                return this;
+              },
+              select() {
+                return this;
+              },
+              single() {
+                ctx.calls.push({ table, row, filters });
+                return ctx;
+              },
+            };
+          },
+        };
       return {
         upsert(row, options) {
           ctx.calls.push({ table, row, options });
@@ -68,6 +87,8 @@ function fixture() {
     process: { env: { STRIPE_WEBHOOK_SECRET: secret } },
     console: { error() {} },
     require(name) {
+      if (name === '@/lib/unlock')
+        return { settleUnlock: require('./unlock-helper.cjs').settleUnlock };
       if (name === 'stripe')
         return {
           default: function () {
@@ -205,4 +226,32 @@ test('duplicate delivery cannot refill used credits or duplicate resources', asy
   } finally {
     await db.close();
   }
+});
+
+test('signed one-off webhook settles only paid avatar orders and retries failed writes', async () => {
+  const f = fixture();
+  const session = {
+    id: 'cs_one',
+    created: 1700000000,
+    mode: 'payment',
+    payment_intent: 'pi_one',
+    amount_total: 199,
+    currency: 'usd',
+    metadata: { price_type: 'avatar', avatar_id: 'image', user_id: 'owner' },
+  };
+  const send = () => f.send('checkout.session.completed', session);
+  session.payment_status = 'unpaid';
+  assert.equal(await send(), 200);
+  assert.equal(f.calls.length, 0);
+  session.payment_status = 'paid';
+  f.error = new Error('database offline');
+  assert.equal(await send(), 500);
+  f.error = null;
+  assert.equal(await send(), 200);
+  assert.equal(f.calls[1].table, 'avatar_unlocks');
+  assert.deepEqual(f.calls[1].filters, {
+    id: 'image',
+    user_id: 'owner',
+    session_id: 'cs_one',
+  });
 });

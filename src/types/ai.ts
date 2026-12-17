@@ -7,6 +7,7 @@ export interface AIGenerateRequest {
 }
 
 export interface AIGenerateResponse {
+  offer?: string;
   success: boolean;
   image?: string; // Base64 image
   isPaid?: boolean; // Whether this image used a credit or Pro entitlement
@@ -14,6 +15,8 @@ export interface AIGenerateResponse {
 }
 
 export interface AIGenerationResult {
+  offer?: string;
+  order?: string;
   image: string;
   isPaid: boolean;
 }

@@ -1,6 +1,8 @@
 import { useTranslation } from 'next-i18next';
 
 interface DownloadUpgradePromptProps {
+  onBuy?: () => void;
+  buying?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onUpgrade: () => void;
@@ -8,6 +10,8 @@ interface DownloadUpgradePromptProps {
 }
 
 export default function DownloadUpgradePrompt({
+  onBuy,
+  buying,
   isOpen,
   onClose,
   onUpgrade,
@@ -69,15 +73,30 @@ export default function DownloadUpgradePrompt({
             {t('ai.downloadUpgrade.title')}
           </h3>
           <p className="text-sm text-gray-600 mb-6">
-            {t('ai.downloadUpgrade.description')}
+            {t(
+              onBuy
+                ? 'ai.downloadUpgrade.single'
+                : 'ai.downloadUpgrade.description',
+            )}
           </p>
         </div>
 
         <div className="space-y-3">
+          {onBuy && (
+            <button
+              type="button"
+              disabled={buying}
+              onClick={onBuy}
+              className="w-full py-3 px-4 rounded-xl bg-black text-white font-bold hover:bg-gray-800 disabled:opacity-50"
+            >
+              {buying ? '…' : t('ai.downloadUpgrade.buy')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onUpgrade}
-            className="w-full py-3 px-4 rounded-xl bg-black text-white font-bold hover:bg-gray-800 transition-colors"
+            disabled={buying}
+            className="w-full py-3 px-4 rounded-xl bg-gray-100 text-black font-bold hover:bg-gray-200 transition-colors"
           >
             {t('ai.downloadUpgrade.upgrade')}
           </button>

@@ -213,9 +213,14 @@ const PrivacyPolicy: NextPage = () => {
               <span className="absolute left-0 text-black">•</span>
               <strong className="text-black">Generated Avatars:</strong> Only
               the resulting black-and-white Notion-style avatar may be stored,
-              and only for Pro subscribers as part of their generation history.
-              These are stored in a private bucket and accessed via short-lived
-              signed URLs (1-hour expiry).
+              for paid generation history. These are stored in a private bucket
+              and accessed via short-lived signed URLs (1-hour expiry). For a
+              single-avatar purchase, your browser holds an encrypted copy of
+              the result until you leave the page. Starting checkout saves the
+              generated avatar in a private order record. Unpaid orders are
+              removed within 49 hours. Paid originals are available for 30 days
+              and removed during the next hourly cleanup. Account deletion also
+              removes these records.
             </li>
             <li className="relative pl-6 text-gray-700">
               <span className="absolute left-0 text-black">•</span>

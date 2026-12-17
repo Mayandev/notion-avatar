@@ -1,3 +1,4 @@
+import { sealOffer } from '@/lib/unlock';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'crypto';
 import { generateAvatar } from '@/lib/gemini';
@@ -132,6 +133,12 @@ export default async function handler(
     return res.status(200).json({
       success: true,
       image: finalImage,
+      offer:
+        !reservation.isPaid &&
+        process.env.AVATAR_UNLOCK_ENABLED === 'true' &&
+        finalImage !== generatedImage
+          ? sealOffer(user.id, reservation.id, generatedImage)
+          : undefined,
       isPaid: reservation.isPaid,
     });
   } catch (error) {

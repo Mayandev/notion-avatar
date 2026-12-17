@@ -156,6 +156,12 @@
     "unlockStyles": "Schalten Sie mehr Stile mit Pro frei",
     "watermarkHint": "Die kostenlose Stufe enthält ein Wasserzeichen. Upgraden Sie auf Pro für Downloads ohne Wasserzeichen.",
     "downloadUpgrade": {
+      "buy": "Original ohne Wasserzeichen · 1,99 US$",
+      "single": "Nur dieser Avatar, kein Abo. Ab Kaufbeginn speichern wir ihn unbezahlt bis zu 49 Stunden, bezahlt 30 Tage.",
+      "pending": "Zahlung ausstehend. Seite neu laden.",
+      "retry": "Mit dem ursprünglichen Konto anmelden und neu laden.",
+      "orders": "Avatar-Bestellungen",
+
       "title": "Downloads ohne Wasserzeichen",
       "description": "Upgraden Sie auf Pro für hochwertige Avatar-Downloads ohne Wasserzeichen.",
       "upgrade": "Auf Pro upgraden",
