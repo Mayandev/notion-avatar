@@ -1,0 +1,13 @@
+{
+  "name": "notion-avatar-static",
+  "main": "index.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./assets",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": false
+  }
+}
