@@ -40,8 +40,11 @@ function fixture(statuses = [], legacy = false) {
   const api = {};
   new Function('exports', 'require', 'process', code)(
     api,
-    (n) => (n === 'sharp' ? sharp : { GoogleGenAI }),
-    { env: { GEMINI_API_KEY: 'fixture', AVATAR_LEGACY_ONLY: String(legacy) } },
+    (n) => (n === '@google/genai' ? { GoogleGenAI } : require(n)),
+    {
+      cwd: process.cwd,
+      env: { GEMINI_API_KEY: 'fixture', AVATAR_LEGACY_ONLY: String(legacy) },
+    },
   );
   return { ...api, calls };
 }
@@ -55,6 +58,11 @@ test('authenticated tier selects model and photo bytes stay outside prompt', asy
   );
   const parts = calls[0].contents[0].parts;
   assert.equal(parts[1].inlineData.data, 'YWJj');
+  assert.equal(
+    parts[2].inlineData.data,
+    fs.readFileSync('src/lib/ink-samples.png', 'base64'),
+  );
+  assert.equal(calls[1].contents[0].parts.length, 1);
   assert.ok(!parts[0].text.includes('YWJj'));
   assert.match(calls[1].contents[0].parts[0].text, /curly hair/);
   assert.equal(calls[1].config.imageConfig.aspectRatio, '1:1');
@@ -83,4 +91,22 @@ test('noisy 2K output fits checkout and decrypts to the identical PNG', async ()
   assert.ok(openOffer('user', offer).image === png);
   const info = await sharp(Buffer.from(png.split(',')[1], 'base64')).metadata();
   assert.deepEqual([info.width, info.height, info.channels], [1024, 1024, 1]);
+});
+
+test('photo avatars isolate the silhouette while keeping closed white areas', async () => {
+  const source = await sharp(
+    Buffer.from(
+      '<svg width="64" height="64"><rect width="64" height="64" fill="white"/><circle cx="32" cy="32" r="22" stroke="black" stroke-width="4" fill="white"/></svg>',
+    ),
+  )
+    .png()
+    .toBuffer();
+  const raw = await fixture().cutout(source);
+  const { data: pixels, info } = await sharp(raw)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.equal(info.channels, 4);
+  assert.equal(pixels[3], 0);
+  assert.equal(pixels[(32 * 64 + 32) * 4 + 3], 255);
 });
