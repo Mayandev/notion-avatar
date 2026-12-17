@@ -1,0 +1,29 @@
+name: Production availability
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify public pages, sitemap and Stripe route
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_url() {
+            local status
+            status=$(curl --silent --show-error --max-time 15 --retry 2 --output response.txt --write-out '%{http_code}' "https://notion-avatar.app$1")
+            if [[ "$status" != "$2" ]] || ! grep -Fq "$3" response.txt; then
+              echo "::error::Unexpected response for $1 (HTTP $status)"
+              exit 1
+            fi
+          }
+          check_url / 200 'rel="canonical"'
+          check_url /ja 200 'https://notion-avatar.app/ja'
+          check_url /ai-generator 200 'https://notion-avatar.app/ai-generator'
+          check_url /sitemap.xml 200 '<loc>https://notion-avatar.app/ja</loc>'
+          # Read-only probes should reach the webhook and reject GET.
+          check_url /api/stripe/webhook 405 'Method not allowed'
