@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "dev": "next",
-    "build": "next build",
+    "build": "node scripts/gallery.cjs && next build",
     "start": "next start",
     "type-check": "tsc",
     "lint": "eslint --ignore-path .gitignore \"src/**/*.+(ts|js|tsx)\"",
