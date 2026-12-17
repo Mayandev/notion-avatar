@@ -25,6 +25,104 @@ async function getRawBody(req: NextApiRequest): Promise<Buffer> {
   });
 }
 
+type Store = ReturnType<typeof createServiceClient>;
+
+function objectId(value: string | { id: string } | null | undefined) {
+  return typeof value === 'string' ? value : value?.id;
+}
+
+// Read the current state on retries, including delayed payment failures and
+// cancellations. Never apply an old event snapshot over a successful renewal.
+async function syncSubscription(db: Store, id: string, checkoutUser?: string) {
+  const subscription = await stripe.subscriptions.retrieve(id);
+  const item = subscription.items.data[0];
+  const legacy = subscription as Stripe.Subscription & {
+    current_period_start?: number;
+    current_period_end?: number;
+  };
+  const start = item?.current_period_start ?? legacy.current_period_start;
+  const end = item?.current_period_end ?? legacy.current_period_end;
+  const interval = item?.price.recurring?.interval;
+  const active = subscription.status === 'active';
+  if (
+    active &&
+    (!start || !end || !['year', 'month'].includes(interval || ''))
+  ) {
+    throw new Error('Incomplete billing period');
+  }
+  const row = {
+    status: active ? 'active' : subscription.status,
+    plan_type: active ? (interval === 'year' ? 'yearly' : 'monthly') : 'free',
+    current_period_start: start ? new Date(start * 1000).toISOString() : null,
+    current_period_end: end ? new Date(end * 1000).toISOString() : null,
+    cancel_at_period_end: subscription.cancel_at_period_end,
+  };
+  const owner = subscription.metadata?.user_id;
+  if (owner && checkoutUser && checkoutUser !== owner) {
+    throw new Error('Subscription owner mismatch');
+  }
+  const userId = checkoutUser || owner;
+  // Only attach an active purchase. A canceled subscription may have already
+  // been replaced by another subscription on the same account.
+  if (active && userId) {
+    const { error } = await db
+      .from('subscriptions')
+      .upsert(
+        { ...row, user_id: userId, stripe_subscription_id: id },
+        { onConflict: 'user_id' },
+      );
+    if (error) throw error;
+    return;
+  }
+  const { data, error } = await db
+    .from('subscriptions')
+    .update(row)
+    .eq('stripe_subscription_id', id)
+    .select('id');
+  if (error) throw error;
+  if (active && !data?.length) throw new Error('Missing subscription mapping');
+}
+
+async function fulfill(db: Store, session: Stripe.Checkout.Session) {
+  const userId = session.metadata?.user_id;
+  const type = session.metadata?.price_type;
+  if (!userId || !type) throw new Error('Missing checkout metadata');
+  if (session.payment_status !== 'paid') return;
+  if (type === 'monthly' || type === 'yearly') {
+    const id = objectId(session.subscription);
+    if (!id) throw new Error('Missing subscription');
+    await syncSubscription(db, id, userId);
+    return;
+  }
+  const intent = objectId(session.payment_intent);
+  if (!intent) throw new Error('Missing payment intent');
+  const purchase = { user_id: userId, stripe_payment_intent_id: intent };
+  // DO NOTHING on duplicates: updating would refill previously spent credits.
+  const options = {
+    onConflict: 'stripe_payment_intent_id',
+    ignoreDuplicates: true,
+  };
+  if (type === 'credits') {
+    const { error } = await db
+      .from('credit_packages')
+      .upsert(
+        { ...purchase, credits_purchased: 10, credits_remaining: 10 },
+        options,
+      );
+    if (error) throw error;
+  } else if (type === 'resource-pack' && session.metadata?.resource_pack_id) {
+    const { error } = await db
+      .from('resource_purchases')
+      .upsert(
+        { ...purchase, resource_pack_id: session.metadata.resource_pack_id },
+        options,
+      );
+    if (error) throw error;
+  } else {
+    throw new Error('Unknown checkout item');
+  }
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -32,222 +130,55 @@ export default async function handler(
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
-
-  const buf = await getRawBody(req);
-  const sig = req.headers['stripe-signature'] || '';
-
+  if (!webhookSecret)
+    return res.status(503).json({ error: 'Webhook unavailable' });
   let event: Stripe.Event;
-
   try {
-    event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
-  } catch (err) {
-    console.error('Webhook signature verification failed:', err);
+    event = stripe.webhooks.constructEvent(
+      await getRawBody(req),
+      req.headers['stripe-signature'] || '',
+      webhookSecret,
+    );
+  } catch {
     return res
       .status(400)
       .json({ error: 'Webhook signature verification failed' });
   }
 
-  const supabase = createServiceClient();
-
   try {
+    const db = createServiceClient();
     switch (event.type) {
-      case 'checkout.session.completed': {
-        const session = event.data.object as Stripe.Checkout.Session;
-        const userId = session.metadata?.user_id;
-        const priceType = session.metadata?.price_type;
-
-        if (!userId) break;
-
-        if (
-          (priceType === 'monthly' || priceType === 'yearly') &&
-          session.subscription
-        ) {
-          // Handle subscription - use any to handle Stripe API response flexibility
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const subscriptionData: any = await stripe.subscriptions.retrieve(
-            session.subscription as string,
-          );
-
-          console.log(
-            'Subscription data:',
-            JSON.stringify(subscriptionData, null, 2),
-          );
-
-          // Stripe API >= 2025-05-28 moved current_period_start/end from the
-          // Subscription object to its line items; fall back to the legacy
-          // top-level fields for older API versions.
-          const subscriptionItem = subscriptionData.items?.data?.[0];
-          const startTs =
-            subscriptionItem?.current_period_start ??
-            subscriptionData.current_period_start;
-          const endTs =
-            subscriptionItem?.current_period_end ??
-            subscriptionData.current_period_end;
-          const periodStart =
-            typeof startTs === 'number'
-              ? new Date(startTs * 1000).toISOString()
-              : null;
-          const periodEnd =
-            typeof endTs === 'number'
-              ? new Date(endTs * 1000).toISOString()
-              : null;
-
-          // Use upsert to handle cases where subscription record may not exist
-          const { error: upsertError } = await supabase
-            .from('subscriptions')
-            .upsert(
-              {
-                user_id: userId,
-                stripe_subscription_id: subscriptionData.id,
-                status: 'active',
-                plan_type: priceType === 'yearly' ? 'yearly' : 'monthly',
-                current_period_start: periodStart,
-                current_period_end: periodEnd,
-              },
-              { onConflict: 'user_id' },
-            );
-
-          if (upsertError) {
-            console.error('Subscription upsert error:', upsertError);
-          } else {
-            console.log('Subscription updated successfully for user:', userId);
-          }
-        } else if (priceType === 'credits') {
-          // Handle credit purchase (10 credits per package)
-          await supabase.from('credit_packages').insert({
-            user_id: userId,
-            credits_purchased: 10,
-            credits_remaining: 10,
-            stripe_payment_intent_id: session.payment_intent as string,
-          });
-        } else if (priceType === 'resource-pack') {
-          // Handle resource pack purchase
-          const resourcePackId = session.metadata?.resource_pack_id;
-          if (resourcePackId) {
-            const { error: purchaseError } = await supabase
-              .from('resource_purchases')
-              .insert({
-                user_id: userId,
-                resource_pack_id: resourcePackId,
-                stripe_payment_intent_id: session.payment_intent as string,
-              });
-
-            if (purchaseError) {
-              console.error('Resource purchase insert error:', purchaseError);
-            } else {
-              console.log(
-                'Resource purchase recorded successfully for user:',
-                userId,
-                'pack:',
-                resourcePackId,
-              );
-            }
-          }
-        }
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
+        await fulfill(db, event.data.object);
         break;
-      }
-
-      case 'customer.subscription.updated': {
-        const subscriptionData = event.data.object as any;
-
-        // Stripe API >= 2025-05-28 moved current_period_start/end from the
-        // Subscription object to its line items; fall back to the legacy
-        // top-level fields for older API versions.
-        const subscriptionItem = subscriptionData.items?.data?.[0];
-        const startTs =
-          subscriptionItem?.current_period_start ??
-          subscriptionData.current_period_start;
-        const endTs =
-          subscriptionItem?.current_period_end ??
-          subscriptionData.current_period_end;
-
-        const periodStart =
-          typeof startTs === 'number'
-            ? new Date(startTs * 1000).toISOString()
-            : null;
-        const periodEnd =
-          typeof endTs === 'number'
-            ? new Date(endTs * 1000).toISOString()
-            : null;
-
-        // Check if subscription has expired (only if we have valid periodEnd)
-        const now = new Date();
-        const isExpired = periodEnd ? new Date(periodEnd) < now : false;
-
-        // Determine status: if expired or status is not active, mark as inactive
-        let status = 'inactive';
-        let planType = 'free';
-
-        if (
-          subscriptionData.status === 'active' &&
-          !isExpired &&
-          !subscriptionData.cancel_at_period_end
-        ) {
-          status = 'active';
-          planType =
-            subscriptionData.plan?.interval === 'year' ? 'yearly' : 'monthly';
-        } else if (subscriptionData.status === 'active' && isExpired) {
-          // Subscription expired but Stripe hasn't sent deleted event yet
-          status = 'canceled';
-          planType = 'free';
-        } else if (
-          subscriptionData.status === 'active' &&
-          subscriptionData.cancel_at_period_end
-        ) {
-          // Subscription is active but will cancel at period end
-          status = 'active';
-          planType =
-            subscriptionData.plan?.interval === 'year' ? 'yearly' : 'monthly';
-        }
-
-        await supabase
-          .from('subscriptions')
-          .update({
-            status,
-            plan_type: planType,
-            current_period_start: periodStart,
-            current_period_end: periodEnd,
-            cancel_at_period_end: subscriptionData.cancel_at_period_end,
-          })
-          .eq('stripe_subscription_id', subscriptionData.id);
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        await syncSubscription(db, event.data.object.id);
         break;
-      }
-
-      case 'customer.subscription.deleted': {
-        const subscriptionData = event.data.object as any;
-
-        await supabase
-          .from('subscriptions')
-          .update({
-            status: 'canceled',
-            plan_type: 'free',
-          })
-          .eq('stripe_subscription_id', subscriptionData.id);
-        break;
-      }
-
+      case 'invoice.paid':
       case 'invoice.payment_failed': {
-        const invoiceData = event.data.object as any;
-
-        if (invoiceData.subscription) {
-          await supabase
-            .from('subscriptions')
-            .update({
-              status: 'past_due',
-            })
-            .eq('stripe_subscription_id', invoiceData.subscription as string);
-        }
+        const invoice = event.data.object as Stripe.Invoice & {
+          subscription?: string;
+        };
+        const id = objectId(
+          invoice.parent?.subscription_details?.subscription ??
+            invoice.subscription,
+        );
+        if (id) await syncSubscription(db, id);
         break;
       }
-
       default:
-        // Unhandled event type
         break;
     }
-
     return res.status(200).json({ received: true });
   } catch (error) {
-    console.error('Webhook handler error:', error);
+    console.error(
+      'Stripe fulfillment failed',
+      event.id,
+      event.type,
+      error instanceof Error ? error.name : 'database error',
+    );
     return res.status(500).json({ error: 'Webhook handler failed' });
   }
 }

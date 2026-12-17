@@ -16,7 +16,7 @@ import { usePurchasedPacks } from '@/hooks/useAccountData';
 export default function ResourcesPage() {
   const { t } = useTranslation('common');
   const router = useRouter();
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const {
     data: purchasedPacks = [],
@@ -60,14 +60,6 @@ export default function ResourcesPage() {
       toast.error('Failed to download resource pack. Please try again.');
     }
   };
-
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fffefc]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-black" />
-      </div>
-    );
-  }
 
   const baseUrl = 'https://notion-avatar.app';
   const currentLocale = router.locale || 'en';

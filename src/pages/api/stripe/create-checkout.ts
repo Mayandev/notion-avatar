@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import { createClient } from '@/lib/supabase/server';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-05-28.basil',
+  apiVersion: '2025-05-28.basil' as Stripe.LatestApiVersion,
 });
 
 export default async function handler(
@@ -25,6 +25,10 @@ export default async function handler(
     }
 
     const { priceType } = req.body; // 'monthly', 'yearly', or 'credits'
+
+    if (!['monthly', 'yearly', 'credits'].includes(priceType)) {
+      return res.status(400).json({ error: 'Invalid price type' });
+    }
 
     // Get or create Stripe customer
     const { data: profile } = await supabase
@@ -91,6 +95,10 @@ export default async function handler(
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: checkoutMode,
+      subscription_data:
+        checkoutMode === 'subscription'
+          ? { metadata: { user_id: user.id } }
+          : undefined,
       payment_method_types: ['card'],
       line_items: [
         {

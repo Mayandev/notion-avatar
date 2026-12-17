@@ -6,7 +6,7 @@ import { useTranslation } from 'next-i18next';
 import Header, { BackToHome } from '@/components/Header';
 import Footer from '@/components/Footer';
 
-const URL = `https://notion-avatar.app/`;
+const URL = `https://notion-avatar.app/privacy-policy`;
 
 const PrivacyPolicy: NextPage = () => {
   const { t } = useTranslation();
@@ -116,63 +116,7 @@ const PrivacyPolicy: NextPage = () => {
         <meta name="robots" content="index, follow" />
         <meta name="googlebot" content="index, follow" />
         <meta name="google" content="notranslate" />
-        <link rel="canonical" href="https://notion-avatar.app" />
-        {/* 添加所有语言的备用链接 */}
-        <link
-          rel="alternate"
-          hrefLang="en"
-          href="https://notion-avatar.app/en"
-        />
-        <link
-          rel="alternate"
-          hrefLang="zh"
-          href="https://notion-avatar.app/zh"
-        />
-        <link
-          rel="alternate"
-          hrefLang="zh-TW"
-          href="https://notion-avatar.app/zh-TW"
-        />
-        <link
-          rel="alternate"
-          hrefLang="ja"
-          href="https://notion-avatar.app/ja"
-        />
-        <link
-          rel="alternate"
-          hrefLang="ko"
-          href="https://notion-avatar.app/ko"
-        />
-        <link
-          rel="alternate"
-          hrefLang="es"
-          href="https://notion-avatar.app/es"
-        />
-        <link
-          rel="alternate"
-          hrefLang="fr"
-          href="https://notion-avatar.app/fr"
-        />
-        <link
-          rel="alternate"
-          hrefLang="de"
-          href="https://notion-avatar.app/de"
-        />
-        <link
-          rel="alternate"
-          hrefLang="ru"
-          href="https://notion-avatar.app/ru"
-        />
-        <link
-          rel="alternate"
-          hrefLang="pt"
-          href="https://notion-avatar.app/pt"
-        />
-        <link
-          rel="alternate"
-          hrefLang="x-default"
-          href="https://notion-avatar.app"
-        />
+        <link rel="canonical" href="https://notion-avatar.app/privacy-policy" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

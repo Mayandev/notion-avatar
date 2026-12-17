@@ -36,15 +36,8 @@ export function isProActive(
   return new Date(sub.current_period_end) >= now;
 }
 
-/**
- * Fetch a user's subscription row and opportunistically downgrade it to
- * free/canceled if its billing period has elapsed but the row still says
- * active (typical failure mode when a Stripe webhook is delayed or lost).
- *
- * Returns the effective row (post-downgrade if applicable) or null when no
- * row exists for the user. The DB write is best-effort; the returned object
- * always reflects the corrected state regardless of write success.
- */
+// A delayed renewal webhook can leave an old expiry in the database.
+// Enforce it on reads without overwriting a concurrent Stripe renewal.
 export async function getEffectiveSubscription(
   supabase: SupabaseClient,
   userId: string,
@@ -65,10 +58,6 @@ export async function getEffectiveSubscription(
     new Date(sub.current_period_end) < new Date();
 
   if (isExpired) {
-    await supabase
-      .from('subscriptions')
-      .update({ status: 'canceled', plan_type: 'free' })
-      .eq('user_id', userId);
     return { ...sub, status: 'canceled', plan_type: 'free' };
   }
 
