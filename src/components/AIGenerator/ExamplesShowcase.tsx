@@ -1,13 +1,13 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import Image from 'next/legacy/image';
 
-interface Example {
-  before?: string;
-  after: string;
-  prompt?: string;
-  type: 'photo2avatar' | 'text2avatar';
-}
+import hood from './gallery/hood.webp';
+import profile from './gallery/profile.webp';
+import curls from './gallery/curls.webp';
+import star from './gallery/star.webp';
+import headphones from './gallery/headphones.webp';
+import hoops from './gallery/hoops.webp';
 
 interface ExamplesShowcaseProps {
   onApplyPrompt?: (prompt: string) => void;
@@ -27,83 +27,69 @@ function ImageComparison({
   afterLabel,
 }: ImageComparisonProps) {
   const [sliderPosition, setSliderPosition] = useState(50);
-  const [isDragging, setIsDragging] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const percentage = (x / rect.width) * 100;
-    setSliderPosition(Math.max(0, Math.min(100, percentage)));
+  const moveSlider = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const percent = ((event.clientX - rect.left) / rect.width) * 100;
+    setSliderPosition(Math.max(0, Math.min(100, percent)));
   };
-
-  const handleMouseDown = () => {
-    setIsDragging(true);
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  useEffect(() => {
-    const handleGlobalMouseMove = (e: MouseEvent) => {
-      if (isDragging && containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const percentage = (x / rect.width) * 100;
-        setSliderPosition(Math.max(0, Math.min(100, percentage)));
-      }
-    };
-
-    const handleGlobalMouseUp = () => {
-      setIsDragging(false);
-    };
-
-    if (isDragging) {
-      document.addEventListener('mousemove', handleGlobalMouseMove);
-      document.addEventListener('mouseup', handleGlobalMouseUp);
-    }
-
-    return () => {
-      document.removeEventListener('mousemove', handleGlobalMouseMove);
-      document.removeEventListener('mouseup', handleGlobalMouseUp);
-    };
-  }, [isDragging]);
 
   return (
     <div
-      ref={containerRef}
-      className="relative w-full aspect-square bg-white rounded-lg overflow-hidden border-3 border-black cursor-col-resize group"
-      onMouseMove={handleMouseMove}
-      onMouseDown={handleMouseDown}
-      onMouseUp={handleMouseUp}
+      className="relative w-full aspect-square bg-white rounded-lg overflow-hidden border-3 border-black cursor-col-resize select-none"
+      style={{ touchAction: 'pan-y' }}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        moveSlider(e);
+      }}
+      onPointerMove={(e) => {
+        if (
+          e.pointerType === 'mouse' ||
+          e.currentTarget.hasPointerCapture(e.pointerId)
+        )
+          moveSlider(e);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          setSliderPosition(
+            Math.min(
+              100,
+              Math.max(0, sliderPosition + (e.key === 'ArrowLeft' ? -5 : 5)),
+            ),
+          );
+        } else if (e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          setSliderPosition(e.key === 'Home' ? 0 : 100);
+        }
+      }}
       role="slider"
-      aria-label="Image comparison slider"
+      aria-label={`${beforeLabel} / ${afterLabel}`}
       aria-valuenow={sliderPosition}
       aria-valuemin={0}
       aria-valuemax={100}
       tabIndex={0}
     >
-      {/* Before Image (Background) */}
+      {/* Generated portrait */}
       <div className="absolute inset-0">
         <Image
-          src={before}
-          alt="Before"
+          src={after}
+          draggable={false}
+          alt={afterLabel}
           layout="fill"
           objectFit="cover"
           unoptimized
         />
       </div>
 
-      {/* After Image (Clipped) */}
+      {/* Source photo */}
       <div
         className="absolute inset-0 overflow-hidden"
         style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
       >
         <Image
-          src={after}
-          alt="After"
+          src={before}
+          draggable={false}
+          alt={beforeLabel}
           layout="fill"
           objectFit="cover"
           unoptimized
@@ -141,51 +127,16 @@ export default function ExamplesShowcase({
 }: ExamplesShowcaseProps) {
   const { t } = useTranslation('common');
 
-  // 示例数据 - 图片转换前后对比
-  const photoExamples: Example[] = [
-    {
-      before:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo1-final.png',
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo1-original.png',
-      type: 'photo2avatar',
-    },
-    {
-      before:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo2-final.png',
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo2-original.png',
-      type: 'photo2avatar',
-    },
-    {
-      before:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo3-final.png',
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo3-original.png',
-      type: 'photo2avatar',
-    },
-  ];
-
-  // 示例数据 - 提示词生成结果
-  const textExamples: Example[] = [
-    {
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/notion-avatar-ai-1767027617275.png',
-      prompt: t('ai.examples.prompt1'),
-      type: 'text2avatar',
-    },
-    {
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/notion-avatar-ai-1767027711321.png',
-      prompt: t('ai.examples.prompt2'),
-      type: 'text2avatar',
-    },
-    {
-      after:
-        'https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/notion-avatar-ai-1767027802302.png',
-      prompt: t('ai.examples.prompt3'),
-      type: 'text2avatar',
-    },
+  const photoExamples = [hood, profile, curls].map((image, i) => ({
+    before: `https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo${
+      i + 1
+    }-original.png`,
+    after: image.src,
+  }));
+  const textExamples = [
+    { after: star.src, prompt: t('ai.examples.prompt1') },
+    { after: headphones.src, prompt: t('ai.examples.prompt2') },
+    { after: hoops.src, prompt: t('ai.examples.prompt3') },
   ];
 
   return (
@@ -217,25 +168,12 @@ export default function ExamplesShowcase({
                 key={`photo-${example.before}-${example.after}`}
                 className="bg-white border-3 border-black rounded-lg p-6 transition-transform duration-200 shadow-sm"
               >
-                {example.before ? (
-                  <ImageComparison
-                    before={example.before}
-                    after={example.after}
-                    beforeLabel={t('ai.examples.before')}
-                    afterLabel={t('ai.examples.after')}
-                  />
-                ) : (
-                  <div className="relative w-full aspect-square bg-white rounded-lg overflow-hidden border-3 border-black">
-                    <Image
-                      src={example.after}
-                      alt="After"
-                      layout="fill"
-                      objectFit="cover"
-                      className="rounded-lg"
-                      unoptimized
-                    />
-                  </div>
-                )}
+                <ImageComparison
+                  before={example.before}
+                  after={example.after}
+                  beforeLabel={t('ai.examples.before')}
+                  afterLabel={t('ai.examples.after')}
+                />
               </div>
             ))}
           </div>
@@ -287,11 +225,11 @@ export default function ExamplesShowcase({
                 )}
 
                 {/* Generated Avatar */}
-                <div className="relative flex-1 flex items-center justify-center mb-4">
+                <div className="relative mt-auto mb-4">
                   <div className="relative w-full aspect-square bg-white rounded-lg overflow-hidden border-3 border-black">
                     <Image
                       src={example.after}
-                      alt="Generated Avatar"
+                      alt={example.prompt}
                       layout="fill"
                       objectFit="cover"
                       unoptimized
