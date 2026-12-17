@@ -95,6 +95,7 @@ export default async function handler(
     const generatedImage = await generateAvatar(
       mode,
       mode === 'photo2avatar' ? image! : description!,
+      reservation.isPaid === true,
     );
     const finalImage = reservation.isPaid
       ? generatedImage
