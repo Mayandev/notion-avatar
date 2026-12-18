@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import Image from 'next/legacy/image';
 
-import hood from './gallery/hood.webp';
+import hood from './gallery/hood.png';
 import profile from './gallery/profile.webp';
 import curls from './gallery/curls.webp';
 import star from './gallery/star.webp';
