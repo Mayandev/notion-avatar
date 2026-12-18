@@ -15,7 +15,6 @@ interface ExamplesShowcaseProps {
 
 interface ImageComparisonProps {
   before: string;
-  framing?: string;
   after: string;
   beforeLabel: string;
   afterLabel: string;
@@ -23,7 +22,6 @@ interface ImageComparisonProps {
 
 function ImageComparison({
   before,
-  framing,
   after,
   beforeLabel,
   afterLabel,
@@ -90,7 +88,6 @@ function ImageComparison({
       >
         <Image
           src={before}
-          style={{ transform: framing }}
           draggable={false}
           alt={beforeLabel}
           layout="fill"
@@ -134,8 +131,6 @@ export default function ExamplesShowcase({
     before: `https://uclqvnpqvartezdtmgpn.supabase.co/storage/v1/object/public/static-resource/ai-image-demo${
       i + 1
     }-original.png`,
-    // Align the distant subject’s eyes with the close-up avatar.
-    framing: image === hood ? 'translate(-1%, -33%) scale(1.85)' : undefined,
     after: image.src,
   }));
   const textExamples = [
@@ -175,7 +170,6 @@ export default function ExamplesShowcase({
               >
                 <ImageComparison
                   before={example.before}
-                  framing={example.framing}
                   after={example.after}
                   beforeLabel={t('ai.examples.before')}
                   afterLabel={t('ai.examples.after')}

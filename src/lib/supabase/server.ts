@@ -98,19 +98,17 @@ export async function uploadImageToStorage(
 ): Promise<string> {
   const serviceClient = createServiceClient();
   const timestamp = Date.now();
+  const filePath = `${userId}/${timestamp}.jpg`;
 
   // Dynamic import to avoid loading sharp in routes that don't need it
   const sharp = (await import('sharp')).default;
-  const transparent = (await sharp(imageBuffer).metadata()).hasAlpha;
-  const filePath = `${userId}/${timestamp}.${transparent ? 'png' : 'jpg'}`;
-  const stored = transparent
-    ? imageBuffer
-    : await sharp(imageBuffer).jpeg({ quality: 85 }).toBuffer();
+  // Convert to JPEG to reduce storage size (avatars are B&W, JPEG works well)
+  const jpegBuffer = await sharp(imageBuffer).jpeg({ quality: 85 }).toBuffer();
 
   const { error } = await serviceClient.storage
     .from(bucketName)
-    .upload(filePath, stored, {
-      contentType: transparent ? 'image/png' : 'image/jpeg',
+    .upload(filePath, jpegBuffer, {
+      contentType: 'image/jpeg',
       upsert: false, // Don't overwrite existing files
     });
 
