@@ -1,21 +1,31 @@
 import { useTranslation } from 'next-i18next';
+import type { AIGenerationResult } from '@/types/ai';
 
 interface GeneratedResultProps {
   image: string;
+  versions: AIGenerationResult[];
+  selected: number;
+  onSelect: (index: number) => void;
+  onRefine: () => void;
   onDownload: () => void;
   onReset: () => void;
-  remaining?: number;
-  total?: number;
-  isUnlimited?: boolean;
+  remaining: number;
+  freeRemaining?: number;
+  isUnlimited: boolean;
   isPaidGeneration: boolean;
   onUpgradeClick: () => void;
 }
 
 export default function GeneratedResult({
   image,
+  versions,
+  selected,
+  onSelect,
+  onRefine,
   onDownload,
   onReset,
   remaining,
+  freeRemaining,
   isUnlimited,
   isPaidGeneration,
   onUpgradeClick,
@@ -23,70 +33,89 @@ export default function GeneratedResult({
   const { t } = useTranslation('common');
 
   return (
-    <div className="flex flex-col items-center animate-in zoom-in-95 duration-500">
-      {/* Remaining count */}
-      {!isUnlimited && remaining !== undefined && (
-        <div
-          className={`mb-4 text-sm font-medium px-4 py-2 rounded-full ${
-            remaining > 0
-              ? 'bg-green-50 text-green-700'
-              : 'bg-orange-50 text-orange-700'
-          }`}
-        >
-          {remaining > 0
-            ? t('ai.remainingGenerations', { remaining })
-            : t('ai.dailyLimitUsed')}
-          {remaining === 0 && (
-            <button
-              type="button"
-              onClick={onUpgradeClick}
-              className="ml-2 underline font-bold hover:no-underline"
-            >
-              {t('ai.upgrade')}
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="relative w-64 h-64 md:w-80 md:h-80 bg-white rounded-2xl shadow-xl border-4 border-black mb-8 overflow-hidden group">
-        <div className="absolute inset-0 bg-[#fffefc] pattern-grid-lg opacity-10" />
+    <div className="w-full max-w-md flex flex-col items-center">
+      <div className="w-full max-w-xs aspect-square bg-white rounded-2xl shadow-lg border-3 border-black overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
-          alt="Generated Avatar"
-          className="w-full h-full object-contain p-4"
+          alt={t('ai.title')}
+          className="w-full h-full object-contain p-2"
         />
       </div>
 
-      {/* Entitlement belongs to this image, independently of remaining credits. */}
+      {versions.length > 1 && (
+        <div className="mt-4 text-center">
+          <p className="text-sm font-medium mb-2">{t('ai.adjust.versions')}</p>
+          <div className="flex justify-center gap-1.5 flex-wrap">
+            {versions.map((version, index) => (
+              <button
+                type="button"
+                key={version.version}
+                aria-label={`${t('ai.adjust.versions')} ${version.version}`}
+                aria-pressed={selected === index}
+                onClick={() => onSelect(index)}
+                className={`w-12 h-12 rounded-lg overflow-hidden border-2 ${
+                  selected === index
+                    ? 'border-black'
+                    : 'border-gray-200 hover:border-gray-500'
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={version.image}
+                  alt=""
+                  className="w-full h-full object-contain"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Each version keeps its own download entitlement and checkout offer. */}
       {!isPaidGeneration && (
-        <p className="text-xs text-gray-400 mb-4 text-center">
+        <p className="text-xs text-gray-600 mt-4 text-center">
           {t('ai.watermarkHint')}
         </p>
       )}
-
-      <div className="flex gap-4 w-full max-w-md">
+      <div className="grid grid-cols-2 gap-2 w-full mt-5">
         <button
           type="button"
-          onClick={onReset}
-          className="flex-1 py-3 px-6 rounded-full border-3 border-gray-200 text-gray-600 font-bold hover:border-black hover:text-black transition-colors"
+          onClick={onRefine}
+          className="flex justify-center items-center gap-2 py-3 px-2 rounded-full border-2 border-black text-black font-bold hover:bg-gray-100 transition-colors"
         >
-          {t('ai.tryAgain')}
+          <svg
+            className="shrink-0"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4" />
+          </svg>
+          {t('ai.adjust.refine')}
         </button>
         <button
           type="button"
           onClick={onDownload}
-          className="flex-1 py-3 px-6 rounded-full bg-black text-white font-bold border-3 border-black hover:bg-gray-800 hover:border-gray-800 transition-colors flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+          className="py-3 px-2 rounded-full bg-black text-white font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-2 shadow-md"
         >
           <svg
-            width="20"
-            height="20"
+            className="shrink-0"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
           >
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -96,8 +125,31 @@ export default function GeneratedResult({
         </button>
       </div>
 
-      {/* Variant previews for free users */}
-      {/* {!isPaidGeneration && <VariantPreviews onUpgradeClick={onUpgradeClick} />} */}
+      {!isUnlimited && (
+        <div className="mt-4 text-center text-sm text-gray-600">
+          {remaining > 0
+            ? remaining === freeRemaining
+              ? t('ai.remainingGenerations', { remaining })
+              : t('ai.generationsAvailable', { count: remaining })
+            : t('ai.dailyLimitUsed')}
+          {remaining === 0 && (
+            <button
+              type="button"
+              onClick={onUpgradeClick}
+              className="ml-2 underline font-bold"
+            >
+              {t('ai.upgrade')}
+            </button>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onReset}
+        className="mt-4 text-sm underline text-gray-600 hover:text-black"
+      >
+        {t('ai.tryAgain')}
+      </button>
     </div>
   );
 }

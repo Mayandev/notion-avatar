@@ -1,9 +1,13 @@
+import type { AvatarOptions } from '@/lib/avatar-options';
+
 export type AIGenerationMode = 'photo2avatar' | 'text2avatar';
 
 export interface AIGenerateRequest {
   mode: AIGenerationMode;
   image?: string; // Base64 for photo2avatar
   description?: string; // Text prompt for text2avatar
+  options?: AvatarOptions;
+  referenceImage?: string; // Current avatar to edit, separate from the source photo
 }
 
 export interface AIGenerateResponse {
@@ -15,6 +19,7 @@ export interface AIGenerateResponse {
 }
 
 export interface AIGenerationResult {
+  version: number;
   offer?: string;
   order?: string;
   image: string;

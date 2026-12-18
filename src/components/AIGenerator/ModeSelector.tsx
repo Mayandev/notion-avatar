@@ -15,12 +15,13 @@ export default function ModeSelector({
   const { t } = useTranslation('common');
 
   return (
-    <div className="flex p-1 bg-gray-100 rounded-full mb-8 max-w-md mx-auto">
+    <div className="flex p-1 bg-gray-100 rounded-full mb-3 md:mb-5 max-w-md mx-auto">
       <button
         type="button"
         onClick={() => onModeChange('photo2avatar')}
+        aria-pressed={currentMode === 'photo2avatar'}
         disabled={disabled}
-        className={`flex-1 py-2 px-6 rounded-full text-sm font-bold transition-all duration-200 ${
+        className={`flex-1 py-2 px-2 rounded-full text-sm font-bold transition-all duration-200 ${
           currentMode === 'photo2avatar'
             ? 'bg-black text-white shadow-sm'
             : 'text-gray-500 hover:text-black'
@@ -31,8 +32,9 @@ export default function ModeSelector({
       <button
         type="button"
         onClick={() => onModeChange('text2avatar')}
+        aria-pressed={currentMode === 'text2avatar'}
         disabled={disabled}
-        className={`flex-1 py-2 px-6 rounded-full text-sm font-bold transition-all duration-200 ${
+        className={`flex-1 py-2 px-2 rounded-full text-sm font-bold transition-all duration-200 ${
           currentMode === 'text2avatar'
             ? 'bg-black text-white shadow-sm'
             : 'text-gray-500 hover:text-black'

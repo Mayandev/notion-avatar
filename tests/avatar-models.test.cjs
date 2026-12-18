@@ -84,3 +84,60 @@ test('noisy 2K output fits checkout and decrypts to the identical PNG', async ()
   const info = await sharp(Buffer.from(png.split(',')[1], 'base64')).metadata();
   assert.deepEqual([info.width, info.height, info.channels], [1024, 1024, 1]);
 });
+
+test('Gemini receives the current avatar first, then the photo, without reapplying the original style', async () => {
+  const f = fixture();
+  await f.generateAvatar(
+    'photo2avatar',
+    'data:image/jpeg;base64,YWJj',
+    true,
+    { framing: 'shoulders', note: '保留帽兜' },
+    'data:image/png;base64,' + data,
+  );
+  const parts = f.calls[0].contents[0].parts;
+  assert.match(parts[0].text, /both shoulders and upper chest/);
+  assert.match(parts[0].text, /保留帽兜/);
+  assert.doesNotMatch(parts[0].text, /confident rounded outlines|YWJj/);
+  assert.equal(parts.length, 3);
+  assert.equal(parts[1].inlineData.mimeType, 'image/png');
+  assert.ok(parts[1].inlineData.data === data);
+  assert.equal(parts[2].inlineData.data, 'YWJj');
+});
+
+test('text generation applies explicit choices and editing does not repeat the old description', async () => {
+  const f = fixture();
+  const prompt = f.avatarPrompt('text2avatar', 'round glasses and a hoodie', {
+    style: 'bold',
+    expression: 'smile',
+    framing: 'close',
+  });
+  assert.match(prompt, /round glasses/);
+  assert.match(prompt, /brush outlines/);
+  assert.match(prompt, /closed smile/);
+  assert.match(prompt, /close-up/);
+  assert.match(prompt, /hoodie/);
+  assert.doesNotMatch(prompt, /upper chest/);
+  const edit = f.avatarPrompt(
+    'text2avatar',
+    'old description',
+    { note: 'thinner glasses' },
+    true,
+  );
+  assert.match(edit, /thinner glasses/);
+  assert.doesNotMatch(edit, /upper chest|old description|SECOND image/);
+});
+
+test('photo clothing follows the source by default and can be changed with a note alone', () => {
+  const { avatarPrompt } = fixture();
+  const base = avatarPrompt('photo2avatar', 'photo');
+  assert.match(base, /Keep the clothing from the photo/);
+  assert.doesNotMatch(base, /hoodie/);
+  const edit = avatarPrompt(
+    'photo2avatar',
+    'photo',
+    { note: '换成黑色卫衣' },
+    true,
+  );
+  assert.match(edit, /换成黑色卫衣/);
+  assert.doesNotMatch(edit, /Keep the clothing from the photo/);
+});
