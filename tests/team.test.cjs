@@ -333,6 +333,10 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
         },
       );
   };
+  imports['@/lib/team-preview'] = load('lib/team-preview', {
+    sharp: { default: sharp },
+    './watermark': imports['@/lib/watermark'],
+  });
   const pay = api('stripe'),
     ai = api('ai');
   const buy = { action: 'checkout', id, locale: 'zh', members: 2, amount: 1 };
@@ -364,6 +368,23 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
     assert.equal((await sharp(buffer).metadata()).width, width);
     assert.notEqual(result.image, clean);
     assert.ok((await sharp(buffer).stats()).channels[0].min < 255);
+    if (slot < 2) {
+      // On the white fixture every dark pixel is part of the watermark.
+      const pixels = await sharp(buffer)
+        .removeAlpha()
+        .greyscale()
+        .raw()
+        .toBuffer();
+      const radius = width / 2;
+      for (let i = 0; i < pixels.length; i++) {
+        if (pixels[i] < 250) {
+          const x = i % width;
+          const y = Math.floor(i / width);
+          assert.ok(Math.hypot(x - radius, y - radius) < radius);
+          assert.ok(y > radius && x < width * 0.82);
+        }
+      }
+    }
     assert.equal((await ai({ ...sample, slot })).image, result.image);
   }
   const watermark = imports['@/lib/watermark'];
@@ -512,5 +533,46 @@ test('private preview limits, checkout snapshot and payment unlock for small and
     }
   } finally {
     await db.close();
+  }
+});
+
+test('round previews remove excess headroom without changing group framing', async () => {
+  const sharp = require('sharp');
+  const { watermarkedPreview } = load('lib/team-preview', {
+    sharp: { default: sharp },
+    './watermark': load('lib/watermark', {
+      sharp: { default: sharp },
+      fs: { default: fs },
+      path: { default: require('node:path') },
+    }),
+  });
+  const png = await sharp({
+    create: { width: 640, height: 640, channels: 3, background: 'white' },
+  })
+    .composite([
+      {
+        input: {
+          create: { width: 240, height: 320, channels: 3, background: 'black' },
+        },
+        top: 320,
+        left: 200,
+      },
+    ])
+    .png()
+    .toBuffer();
+  const input = 'data:image/png;base64,' + png.toString('base64');
+  for (const group of [false, true]) {
+    const output = await watermarkedPreview(input, group);
+    const { data, info } = await sharp(
+      Buffer.from(output.split(',')[1], 'base64'),
+    )
+      .removeAlpha()
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const first = data.findIndex((v) => v < 128) / info.width;
+    assert.equal(info.width, group ? 640 : 320);
+    if (group) assert.equal(Math.floor(first), 320);
+    else assert.ok(first > 0 && first < 100);
   }
 });

@@ -19,7 +19,10 @@ function loadWatermark(): Buffer | null {
   }
 }
 
-export async function addWatermark(base64Image: string): Promise<string> {
+export async function addWatermark(
+  base64Image: string,
+  placement: 'corner' | 'circle' = 'corner',
+): Promise<string> {
   const raw = base64Image.replace(/^data:[^;]+;base64,/, '');
   const imageBuffer = Buffer.from(raw, 'base64');
 
@@ -36,7 +39,11 @@ export async function addWatermark(base64Image: string): Promise<string> {
   const imgWidth = metadata.width || 512;
   const imgHeight = metadata.height || 512;
 
-  const targetWidth = Math.max(96, Math.round(imgWidth * 0.32));
+  const circle = placement === 'circle';
+  const targetWidth = Math.max(
+    96,
+    Math.round(imgWidth * (circle ? 0.48 : 0.32)),
+  );
   const margin = Math.max(8, Math.round(imgWidth * 0.025));
 
   try {
@@ -48,8 +55,13 @@ export async function addWatermark(base64Image: string): Promise<string> {
     const wmW = resizedWatermark.info.width;
     const wmH = resizedWatermark.info.height;
 
-    const left = Math.max(0, imgWidth - wmW - margin);
-    const top = Math.max(0, imgHeight - wmH - margin);
+    // Keep the full mark inside the circular team portrait, clear of its neighbours.
+    const left = circle
+      ? Math.round((imgWidth - wmW) / 2)
+      : Math.max(0, imgWidth - wmW - margin);
+    const top = circle
+      ? Math.round(imgHeight * 0.87 - wmH)
+      : Math.max(0, imgHeight - wmH - margin);
 
     const result = await sharp(imageBuffer)
       .composite([{ input: resizedWatermark.data, top, left }])

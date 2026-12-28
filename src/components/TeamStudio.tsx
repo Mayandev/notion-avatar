@@ -364,12 +364,9 @@ export default function TeamStudio({
           aria-label={t('preview')}
         >
           <div className={styles.proof}>
-            <div
-              className={styles.samples}
-              style={{ gridTemplateColumns: `repeat(${count},minmax(0,1fr))` }}
-            >
+            <div className={styles.stack}>
               {blank(count).map((_, i) => (
-                <div key={pngName(i, count + 1)}>
+                <div className={styles.portrait} key={pngName(i, count + 1)}>
                   {images[i] ? (
                     <img src={images[i]} alt={`PNG ${i + 1}`} />
                   ) : (

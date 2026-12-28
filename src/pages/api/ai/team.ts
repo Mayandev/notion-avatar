@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { addWatermark } from '@/lib/watermark';
+import { watermarkedPreview } from '@/lib/team-preview';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
@@ -36,13 +36,7 @@ async function forDisplay(
   group: boolean,
 ) {
   if (!preview) return result;
-  const bytes = await sharp(Buffer.from(result.image.split(',')[1], 'base64'))
-    .resize({ width: group ? 640 : 320, withoutEnlargement: true })
-    .png()
-    .toBuffer();
-  const small = `data:image/png;base64,${bytes.toString('base64')}`;
-  const image = await addWatermark(small);
-  if (!image || image === small) throw new Error('Preview unavailable');
+  const image = await watermarkedPreview(result.image, group);
   return { image, fallback: result.fallback };
 }
 

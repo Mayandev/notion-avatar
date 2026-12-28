@@ -32,27 +32,19 @@ function TeamExample() {
   const { t } = useTranslation('team');
   return (
     <figure className={styles.example}>
-      <div className={styles.sheet}>
-        <div className={styles.caption}>
-          <span aria-hidden="true">✳︎</span> Pine Studio
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {teamMembers.map(({ name, portrait }) => (
-            <div key={name} className="text-center">
-              <div className="relative aspect-square">
-                <Image
-                  src={portrait}
-                  alt=""
-                  layout="fill"
-                  objectFit="contain"
-                  unoptimized
-                  priority
-                />
-              </div>
-              <span className={styles.person}>{name}</span>
-            </div>
-          ))}
-        </div>
+      <div className={styles.stack}>
+        {teamMembers.map(({ name, portrait }) => (
+          <div className={styles.portrait} key={name}>
+            <Image
+              src={portrait}
+              alt={name}
+              layout="fill"
+              objectFit="contain"
+              unoptimized
+              priority
+            />
+          </div>
+        ))}
       </div>
       <figcaption>{t('example')}</figcaption>
     </figure>
