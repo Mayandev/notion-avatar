@@ -42,6 +42,44 @@ type Props = {
 };
 const blank = (n: number): string[] => Array(n).fill('');
 
+function FinishedPreview({ images }: { images: string[] }) {
+  const { t } = useTranslation('team');
+  const group = images.length - 1;
+  const [selected, select] = useState(group);
+  return (
+    <>
+      <img
+        className={styles.previewImage}
+        src={images[selected]}
+        alt={selected === group ? t('group') : pngName(selected, images.length)}
+      />
+      <div
+        className={styles.previewOptions}
+        role="group"
+        aria-label={t('preview')}
+      >
+        <button
+          type="button"
+          aria-pressed={selected === group}
+          onClick={() => select(group)}
+        >
+          {t('group')}
+        </button>
+        {images.slice(0, group).map((image, i) => (
+          <button
+            key={pngName(i, images.length)}
+            type="button"
+            aria-pressed={selected === i}
+            onClick={() => select(i)}
+          >
+            <img src={image} alt={pngName(i, images.length)} />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export default function TeamStudio({
   owner,
   children,
@@ -364,25 +402,20 @@ export default function TeamStudio({
           aria-label={t('preview')}
         >
           <div className={styles.proof}>
-            <div className={styles.stack}>
-              {blank(count).map((_, i) => (
-                <div className={styles.portrait} key={pngName(i, count + 1)}>
-                  {images[i] ? (
-                    <img src={images[i]} alt={`PNG ${i + 1}`} />
-                  ) : (
-                    <span>#{i + 1}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-            {images[count] ? (
-              <img
-                className={styles.previewGroup}
-                src={images[count]}
-                alt={t('group')}
-              />
+            {complete ? (
+              <FinishedPreview images={images} />
             ) : (
-              <div className={styles.waiting}>{t('group')}</div>
+              <div className={styles.stack}>
+                {blank(count).map((_, i) => (
+                  <div key={pngName(i, count + 1)}>
+                    {images[i] ? (
+                      <img src={images[i]} alt={pngName(i, count + 1)} />
+                    ) : (
+                      <span>#{i + 1}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
           </div>
           <figcaption>

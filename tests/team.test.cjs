@@ -101,56 +101,72 @@ test('team database checks access, payment, expiry, slot limits, recovery and co
   }
 });
 
-test('group generation uses a mocked model request with ordered generated references, or returns a fallback grid', async () => {
+test('team PNG keeps each member in order with a shared circular outline and no extra model call', async () => {
   const sharp = require('sharp');
-  const png = await sharp({
-    create: { width: 40, height: 40, channels: 3, background: 'white' },
-  })
-    .png()
-    .toBuffer();
-  const src = 'data:image/png;base64,' + png.toString('base64');
-  let args,
-    fail = false;
-  class GoogleGenAI {
-    models = {
-      generateContent: async (input) => {
-        args = input;
-        if (fail) throw Error('offline');
-        return {
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    inlineData: {
-                      mimeType: 'image/png',
-                      data: png.toString('base64'),
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        };
-      },
-    };
-  }
   const { teamPortrait } = load('lib/team-portrait', {
     './gemini': {},
     sharp: { default: sharp },
-    '@google/genai': { GoogleGenAI },
   });
-  assert.equal((await teamPortrait([src, src, src])).fallback, false);
-  assert.equal(args.contents[0].parts.length, 4);
-  fail = true;
-  const grid = await teamPortrait(Array(15).fill(src));
-  assert.equal(grid.fallback, true);
-  assert.equal(args.contents[0].parts.length, 2);
-  const meta = await sharp(
-    Buffer.from(grid.image.split(',')[1], 'base64'),
-  ).metadata();
-  assert.equal(meta.width, 1920);
-  assert.equal(meta.height, 1152);
+  const fixtures = await Promise.all(
+    Array.from({ length: 15 }, async (_, i) => {
+      const gray = 15 + i * 12;
+      const data = await sharp({
+        create: {
+          width: 64,
+          height: 64,
+          channels: 3,
+          background: { r: gray, g: gray, b: gray },
+        },
+      })
+        .png()
+        .toBuffer();
+      return 'data:image/png;base64,' + data.toString('base64');
+    }),
+  );
+  for (const count of [2, 3, 5, 6, 7, 11, 15]) {
+    const { image, fallback } = await teamPortrait(fixtures.slice(0, count));
+    assert.equal(fallback, false);
+    assert.ok(image.length <= 3200000);
+    const { data, info } = await sharp(
+      Buffer.from(image.split(',')[1], 'base64'),
+    )
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const pixel = (x, y) => data[y * info.width + x];
+    assert.equal(pixel(0, 0), 255);
+    const rows = Math.ceil(count / 5);
+    // Scan each row at eye level. There should only be two black edges,
+    // with all the original shades visible between them in upload order.
+    const seen = [];
+    for (let i = 0; i < rows; i++) {
+      const y = Math.floor(((i + 0.5) * info.height) / rows);
+      const runs = [];
+      for (let x = 0; x < info.width; x++) {
+        const value = pixel(x, y);
+        if (runs.length && runs.at(-1).value === value) runs.at(-1).length++;
+        else runs.push({ value, length: 1 });
+      }
+      assert.equal(runs.filter((r) => r.value === 0 && r.length > 2).length, 2);
+      seen.push(
+        ...runs
+          .filter((r) => r.value > 0 && r.value < 250 && r.length > 100)
+          .map((r) => r.value),
+      );
+    }
+    assert.equal(seen.length, count);
+    seen.forEach((value, i) => assert.ok(Math.abs(value - (15 + i * 12)) <= 1));
+    // The circular silhouette excludes both upper corners.
+    assert.equal(
+      pixel(Math.floor(info.width * 0.04), Math.floor(info.height * 0.04)),
+      255,
+    );
+  }
+  await assert.rejects(teamPortrait(fixtures.slice(0, 1)), /Invalid team size/);
+  await assert.rejects(
+    teamPortrait([...fixtures, fixtures[0]]),
+    /Invalid team size/,
+  );
 });
 
 test('checkout and paid generation are owner-only, resumable and idempotent', async () => {

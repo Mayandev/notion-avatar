@@ -231,14 +231,14 @@ const PrivacyPolicy: NextPage = () => {
               <strong className="text-black">Team orders</strong> temporarily
               keep resized photos in this tab’s session storage during preview
               and checkout. Each is cleared after its portrait is saved. Google
-              Gemini processes each photo and uses the generated portraits for
-              the group image. We store generated previews privately for 24
-              hours, then remove them within 10 minutes. Only your account can
-              see the watermarked preview. Starting checkout copies the finished
-              portraits into a private order. We remove unpaid orders within 49
-              hours of checkout. Only the purchaser can retrieve the clean PNGs
-              for 30 days. The same hourly cleanup and account deletion rules
-              apply.
+              Gemini processes each photo. Our server combines the finished
+              portraits into a group image. We store generated previews
+              privately for 24 hours, then remove them within 10 minutes. Only
+              your account can see the watermarked preview. Starting checkout
+              copies the finished portraits into a private order. We remove
+              unpaid orders within 49 hours of checkout. Only the purchaser can
+              retrieve the clean PNGs for 30 days. The same hourly cleanup and
+              account deletion rules apply.
             </li>
             <li className="relative pl-6 text-gray-700">
               <span className="absolute left-0 text-black">•</span>

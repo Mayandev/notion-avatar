@@ -6,7 +6,7 @@ A signed-in user selects 2–15 photos and confirms permission from everyone. Th
 
 The original number of photos determines the one-time price. Teams of 2–5 pay USD 9.99 and teams of 6–15 pay USD 19.99. New checkouts require a completed preview. The database copies portraits to the order at checkout, including the group only when everyone was in the preview. The server releases originals after Stripe payment verification. Existing orders keep their original delivery flow.
 
-After payment, teams of 2–3 can download immediately. Larger teams continue generation for the remaining members and the full group. If group generation fails, the app labels and supplies a grid of portraits. Individual downloads keep the white background. ZIP downloads optionally remove the background in the browser.
+After payment, teams of 2–3 can download immediately. Larger teams continue generation for the remaining members and the full group. The server draws a connected circular outline around the finished portraits in upload order, with up to five people per row. The watermarked group preview and team.png share the same composition for the same members. This step makes no additional model request. Older saved group images stay available unchanged. Individual downloads keep the white background. ZIP downloads optionally remove the background in the browser.
 
 ## Data and recovery
 
