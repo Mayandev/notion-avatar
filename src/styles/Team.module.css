@@ -351,6 +351,7 @@
   margin: 12px 0;
 }
 .proof {
+  position: relative;
   background: white;
   border-radius: 18px;
   border: 2px solid #151513;
