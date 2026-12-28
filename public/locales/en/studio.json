@@ -1,0 +1,43 @@
+{
+  "home": "Turn a photo into a Notion avatar",
+  "preview": "Preview first. Your photo uploads only when you generate.",
+  "upload": "Choose photo",
+  "handoffError": "Couldn’t keep the photo in this tab. Select it again in the generator.",
+  "guides": "Avatar guides",
+  "manual": "Open free editor",
+  "art": "AI avatars made from text descriptions",
+  "download": "What can I download?",
+  "formats": "Download a free watermarked PNG. Unlock one image for a clean original, transparent background and more sizes.",
+  "export": "Export PNG",
+  "original": "Original size",
+  "transparent": "Transparent background",
+  "exportError": "Export failed. You can still download the original.",
+  "save": "Download PNG",
+  "one": "Unlock this avatar",
+  "benefits": "No watermark · Transparent PNG · Multiple sizes",
+  "credits": "10 credits · US$4.99",
+  "next": "For future generations only. Save your preview before leaving. This image stays watermarked.",
+  "paid": "Payment confirmed.",
+  "photo": {
+    "short": "Photo to avatar",
+    "heading": "Photo to Notion Avatar",
+    "body": "Turn a portrait into a black-and-white drawing. Preview your photo, choose a smile and frame the shoulders before generating your avatar.",
+    "sub": "Which photo works best?",
+    "tip": "Use a clear portrait of one person. Leave space around the hair and keep glasses visible. Select a JPG, PNG or WebP up to 2 MB and sign in to generate."
+  },
+  "faces": {
+    "short": "Notion Faces alternative",
+    "heading": "Notion Faces Alternative",
+    "body": "Build a face by hand in the free editor or start with your own photo. This independent avatar maker lets you choose how much to draw yourself.",
+    "sub": "Which editor should I use?",
+    "tip": "For an avatar without a photo, mix hairstyles, eyes and accessories in the editor. To keep details like your own curls or frames, start with a photo and sign in to generate."
+  },
+  "style": {
+    "short": "Notion style guide",
+    "heading": "Notion Style Avatar Maker",
+    "body": "Choose the line weight for your black-and-white portrait. Take your choice into the AI generator and adjust the expression and crop.",
+    "sub": "How do I choose a line weight?",
+    "tip": "Bold outlines read well in a tiny chat icon. Fine lines keep small details visible in a larger portrait. For a matching team, use the same stroke and shoulder crop for everyone."
+  },
+  "saveOriginal": "Download original"
+}

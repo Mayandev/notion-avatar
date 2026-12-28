@@ -1,3 +1,4 @@
+import { preparePhoto } from '@/lib/prepare-photo';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 
@@ -16,7 +17,7 @@ export default function ImageUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
     setError(null);
     if (!file.type.startsWith('image/')) {
       setError(t('ai.uploadErrorNotImage'));
@@ -28,39 +29,11 @@ export default function ImageUploader({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-
-      // Compress image
-      const img = new window.Image();
-      img.src = base64;
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        let { width } = img;
-        let { height } = img;
-        const maxSize = 1024;
-
-        if (width > maxSize || height > maxSize) {
-          if (width > height) {
-            height = Math.round((height * maxSize) / width);
-            width = maxSize;
-          } else {
-            width = Math.round((width * maxSize) / height);
-            height = maxSize;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, width, height);
-
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
-        onImageSelect(compressedBase64);
-      };
-    };
-    reader.readAsDataURL(file);
+    try {
+      onImageSelect(await preparePhoto(file, 650000));
+    } catch {
+      setError(t('ai.uploadErrorNotImage'));
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -74,6 +47,7 @@ export default function ImageUploader({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       handleFile(e.target.files[0]);
+      e.target.value = '';
     }
   };
 

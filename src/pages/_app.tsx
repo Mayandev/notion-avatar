@@ -71,8 +71,12 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
+                const analyticsLocation = new URL(window.location.href);
+                ['order','cancel','unlock','preview','code','session_id'].forEach(key=>analyticsLocation.searchParams.delete(key));
+                analyticsLocation.hash = '';
                 gtag('config', '${process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS}', {
                   page_path: window.location.pathname,
+                  page_location: analyticsLocation.href,
                 });
               `,
             }}

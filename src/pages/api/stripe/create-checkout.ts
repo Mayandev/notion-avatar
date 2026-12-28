@@ -14,6 +14,12 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (
+    process.env.VERCEL_ENV === 'preview' &&
+    !process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
+  )
+    return res.status(403).end();
   try {
     const supabase = createClient(req, res);
     const {
@@ -91,6 +97,15 @@ export default async function handler(
       return res.status(500).json({ error: 'Price not configured' });
     }
 
+    const { locale } = req.body;
+    const prefix =
+      typeof locale === 'string' &&
+      ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt'].includes(locale)
+        ? `/${locale}`
+        : '';
+    const { origin } = new URL(
+      process.env.NEXT_PUBLIC_URL || 'https://notion-avatar.app',
+    );
     // Create checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -106,15 +121,15 @@ export default async function handler(
           quantity: 1,
         },
       ],
-      success_url: `${req.headers.origin}/ai-generator?success=true`,
-      cancel_url: `${req.headers.origin}/pricing?canceled=true`,
+      success_url: `${origin}${prefix}/ai-generator?success=true`,
+      cancel_url: `${origin}${prefix}/pricing?canceled=true`,
       metadata: {
         user_id: user.id,
         price_type: priceType,
       },
     });
 
-    return res.status(200).json({ url: session.url });
+    return res.status(200).json({ url: session.url, sessionId: session.id });
   } catch (error) {
     console.error('Stripe checkout error:', error);
     return res.status(500).json({ error: 'Failed to create checkout session' });

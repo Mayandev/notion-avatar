@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { teamPlans, teamPrice, teamSource, TeamOrder } from '@/lib/team';
 import { preparePhoto, downloadTeam, pngName } from '@/lib/team-files';
+import { begin, purchase } from '@/lib/checkout';
 import { event } from '@/lib/ga';
 import styles from '@/styles/Team.module.css';
 
@@ -97,6 +98,8 @@ export default function TeamStudio({
         return;
       }
       const n = state.order.members;
+      const price = teamPrice(n);
+      if (price) purchase('team', orderId, Math.round(price.price * 100));
       const inputs = blank(n).map((_, i) =>
         state.ready.includes(i) ? '' : stored[i] || '',
       );
@@ -197,6 +200,7 @@ export default function TeamStudio({
           language: router.locale || 'en',
         },
       });
+      begin('team', id, teamSource(router.query.from), plan.price);
       window.location.assign(url);
     } catch {
       sessionStorage.removeItem(`team:${owner}:${id}`);

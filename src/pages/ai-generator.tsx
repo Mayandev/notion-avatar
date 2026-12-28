@@ -1,3 +1,12 @@
+import { entryOf, readDraft, clearDraft, saveDraft, Entry } from '@/lib/studio';
+import {
+  begin,
+  pending,
+  purchase,
+  startPlan,
+  verifyPlan,
+} from '@/lib/checkout';
+import { GuideLinks } from '@/components/Studio/PhotoStart';
 import { event } from '@/lib/ga';
 import { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
@@ -5,7 +14,7 @@ import { useRouter } from 'next/router';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useTranslation } from 'next-i18next';
 import { GetStaticPropsContext } from 'next';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import {
   AIGenerationMode,
@@ -65,6 +74,7 @@ export default function AIGeneratorPage({
   const { t } = useTranslation('common');
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const [entry, setEntry] = useState<Entry>('direct');
   const [mode, setMode] = useState<AIGenerationMode>('photo2avatar');
   const [inputImage, setInputImage] = useState<string>('');
   const [inputText, setInputText] = useState<string>('');
@@ -87,17 +97,62 @@ export default function AIGeneratorPage({
 
   const { usageState, incrementUsage, checkUsage } = useAIUsage();
 
+  useEffect(() => {
+    if (!router.isReady || isAuthLoading) return undefined;
+    const query = new URLSearchParams(window.location.search);
+    if (query.has('unlock') || query.has('preview') || query.has('success'))
+      return undefined;
+    const source = entryOf(query.get('from'));
+    const saved = readDraft();
+    const draft =
+      saved && (saved.source === source || (source === 'direct' && user?.id))
+        ? saved
+        : undefined;
+    const style = draft?.style || query.get('style');
+    if (style === 'bold' || style === 'fine' || style === 'classic')
+      setOptions((prev) => ({ ...prev, style }));
+    setEntry(draft?.source || source);
+    if (draft) {
+      setInputImage(draft.photo);
+      setMode('photo2avatar');
+      event({
+        action: 'photo_preview_loaded',
+        params: { entry: draft.source, language: router.locale },
+      });
+      if (user?.id) clearDraft();
+      document.getElementById('ai-generator')?.scrollIntoView();
+      const timer = setTimeout(
+        clearDraft,
+        Math.max(0, draft.expires - Date.now()),
+      );
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [router.isReady, router.locale, isAuthLoading, user?.id]);
+
+  // SPA navigation away discards unused drafts. OAuth leaves the document entirely.
+  useEffect(() => {
+    const discard = (url: string) => {
+      if (!url.split(/[?#]/)[0].endsWith('/ai-generator')) clearDraft();
+    };
+    router.events.on('routeChangeStart', discard);
+    return () => router.events.off('routeChangeStart', discard);
+  }, [router.events]);
+
   const [buying, setBuying] = useState(false);
   const [recovering, setRecovering] = useState(false);
-  const readOrder = async (payload: Record<string, unknown>) => {
-    const response = await fetch('/api/stripe/avatar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) throw new Error('Order unavailable');
-    return response.json();
-  };
+  const readOrder = useMemo(
+    () => async (payload: Record<string, unknown>) => {
+      const response = await fetch('/api/stripe/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, locale: router.locale }),
+      });
+      if (!response.ok) throw new Error('Order unavailable');
+      return response.json();
+    },
+    [router.locale],
+  );
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const order = query.get('unlock') || query.get('preview');
@@ -111,12 +166,16 @@ export default function AIGeneratorPage({
     readOrder({ order })
       .then((data) => {
         if (!active) return;
+        const checkout = pending();
+        if (checkout?.product === 'avatar' && checkout.reference === order)
+          setEntry(entryOf(checkout.entry));
         setEditing(false);
         setSelected(0);
         setVersions([
           { version: 1, image: data.image, isPaid: data.paid, order },
         ]);
         if (data.paid) {
+          if (query.has('unlock')) purchase('avatar', order, 199);
           event({
             action: 'avatar_unlock_verified',
             params: { source: 'return' },
@@ -134,12 +193,12 @@ export default function AIGeneratorPage({
     return () => {
       active = false;
     };
-  }, [user?.id, isAuthLoading, t]);
+  }, [user?.id, isAuthLoading, t, readOrder]);
 
   const buyOriginal = async () => {
     if (!generatedResult || buying) return;
     setBuying(true);
-    event({ action: 'avatar_unlock_click', params: {} });
+    event({ action: 'avatar_unlock_click', params: { entry } });
     try {
       const data = await readOrder({
         offer: generatedResult.offer,
@@ -156,10 +215,7 @@ export default function AIGeneratorPage({
         );
         setIsDownloadPromptOpen(false);
       } else if (data.url) {
-        event({
-          action: 'begin_checkout',
-          params: { item_name: 'avatar', currency: 'USD', value: 1.99 },
-        });
+        begin('avatar', data.order, entry, 1.99);
         window.location.assign(data.url);
       } else throw new Error('Checkout unavailable');
     } catch {
@@ -170,17 +226,43 @@ export default function AIGeneratorPage({
     }
   };
 
-  // Check for success/canceled query params from Stripe
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('success') === 'true') {
-      toast.success('Payment successful! You can now generate more avatars.');
-      // Clean up URL
-      window.history.replaceState({}, '', '/ai-generator');
-      // Refresh usage
-      checkUsage();
+  const buyCredits = async () => {
+    if (buying) return;
+    setBuying(true);
+    event({ action: 'avatar_credits_click', params: { entry } });
+    try {
+      await startPlan('credits', router.locale || 'en', entry);
+    } catch {
+      event({
+        action: 'checkout_error',
+        params: { item_name: 'credits', entry },
+      });
+      toast.error(t('pricing.upgradeModal.checkoutError'));
+      setBuying(false);
     }
-  }, [checkUsage]);
+  };
+
+  useEffect(() => {
+    if (
+      isAuthLoading ||
+      !user?.id ||
+      new URLSearchParams(window.location.search).get('success') !== 'true'
+    )
+      return;
+    verifyPlan()
+      .then((ok) => {
+        if (ok) {
+          window.history.replaceState(
+            window.history.state,
+            '',
+            window.location.pathname,
+          );
+          toast.success(t('studio:paid'));
+          checkUsage();
+        } else if (ok === false) toast.error(t('ai.downloadUpgrade.pending'));
+      })
+      .catch(() => toast.error(t('ai.downloadUpgrade.pending')));
+  }, [checkUsage, isAuthLoading, user?.id, t]);
 
   const scrollToGenerator = () => {
     document
@@ -190,8 +272,20 @@ export default function AIGeneratorPage({
 
   const handleGenerate = async () => {
     if (isGenerating) return;
-    // Check if user is authenticated
+    event({
+      action: 'avatar_generate_click',
+      params: { entry, mode, refinement: editing },
+    });
+    // Preserve the preview across a full-page OAuth return in this tab.
     if (!user) {
+      if (mode === 'photo2avatar' && inputImage) {
+        try {
+          saveDraft(inputImage, entry, options.style);
+        } catch {
+          toast.error(t('studio:handoffError'));
+        }
+      }
+      event({ action: 'avatar_login_required', params: { entry } });
       setIsAuthModalOpen(true);
       return;
     }
@@ -212,6 +306,7 @@ export default function AIGeneratorPage({
       return;
     }
 
+    clearDraft();
     setIsGenerating(true);
     scrollToGenerator();
 
@@ -235,6 +330,13 @@ export default function AIGeneratorPage({
       const data: AIGenerateResponse = await response.json();
 
       if (response.status === 401) {
+        if (mode === 'photo2avatar' && inputImage) {
+          try {
+            saveDraft(inputImage, entry, options.style);
+          } catch {
+            toast.error(t('studio:handoffError'));
+          }
+        }
         setIsAuthModalOpen(true);
         return;
       }
@@ -262,7 +364,7 @@ export default function AIGeneratorPage({
         setEdits({});
         event({
           action: 'avatar_generated',
-          params: { mode, paid: !!data.isPaid, refinement: editing },
+          params: { entry, mode, paid: !!data.isPaid, refinement: editing },
         });
         await incrementUsage();
       } else {
@@ -271,6 +373,7 @@ export default function AIGeneratorPage({
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Generation failed:', error);
+      event({ action: 'avatar_generation_error', params: { entry, mode } });
       toast.error(t('ai.error'));
     } finally {
       setIsGenerating(false);
@@ -280,7 +383,12 @@ export default function AIGeneratorPage({
   const handleDownload = () => {
     if (!generatedResult) return;
 
-    if (!generatedResult.isPaid && !isDownloadPromptOpen) {
+    if (
+      !generatedResult.isPaid &&
+      !generatedResult.offer &&
+      !generatedResult.order &&
+      !isDownloadPromptOpen
+    ) {
       event({
         action: 'avatar_offer_view',
         params: { single: !!(generatedResult.offer || generatedResult.order) },
@@ -295,7 +403,12 @@ export default function AIGeneratorPage({
     document.body.appendChild(link);
     event({
       action: 'avatar_download',
-      params: { paid: !!generatedResult?.isPaid },
+      params: {
+        entry,
+        paid: !!generatedResult?.isPaid,
+        edge: 'original',
+        transparent: false,
+      },
     });
     link.click();
     document.body.removeChild(link);
@@ -307,6 +420,7 @@ export default function AIGeneratorPage({
 
   const handleApplyPrompt = (prompt: string) => {
     if (isGenerating || recovering) return;
+    clearDraft();
     setMode('text2avatar');
     setInputText(prompt);
     setOptions({});
@@ -412,6 +526,15 @@ export default function AIGeneratorPage({
     if (generatedResult && !editing) {
       return (
         <GeneratedResult
+          entry={entry}
+          busy={buying}
+          onBuy={
+            !generatedResult.isPaid &&
+            (generatedResult.offer || generatedResult.order)
+              ? buyOriginal
+              : undefined
+          }
+          onCredits={!usageState.isUnlimited ? buyCredits : undefined}
           image={generatedResult.image}
           versions={versions}
           selected={selected}
@@ -463,7 +586,18 @@ export default function AIGeneratorPage({
           ) : photo ? (
             <ImageUploader
               preview={inputImage}
-              onImageSelect={setInputImage}
+              onImageSelect={(selectedPhoto) => {
+                clearDraft();
+                setInputImage(selectedPhoto);
+                event({
+                  action: 'photo_selected',
+                  params: {
+                    entry,
+                    language: router.locale || 'en',
+                    surface: 'generator',
+                  },
+                });
+              }}
               disabled={isDisabled}
             />
           ) : (
@@ -639,7 +773,7 @@ export default function AIGeneratorPage({
       <div className="min-h-screen flex flex-col bg-[#fffefc]">
         <ProductHuntBanner />
         <Header />
-        <Toaster position="top-center" />
+
         <AuthModal
           isOpen={isAuthModalOpen}
           onClose={() => setIsAuthModalOpen(false)}
@@ -708,16 +842,13 @@ export default function AIGeneratorPage({
           </section>
           {/* Generator Section */}
           <section id="ai-generator" className="mb-16 scroll-mt-20">
-            <div
-              className={`mx-auto bg-white rounded-3xl shadow-xl p-4 sm:p-7 border-4 border-black ${
-                generatedResult && !editing ? 'max-w-xl' : 'max-w-4xl'
-              }`}
-            >
+            <div className="mx-auto bg-white rounded-3xl shadow-xl p-4 sm:p-7 border-4 border-black max-w-4xl">
               {!generatedResult && !isGenerating && !recovering && (
                 <ModeSelector
                   currentMode={mode}
                   onModeChange={(nextMode) => {
                     if (nextMode !== mode) {
+                      clearDraft();
                       setMode(nextMode);
                       setOptions({});
                     }
@@ -807,6 +938,7 @@ export default function AIGeneratorPage({
           {/* Examples Showcase Section */}
           <ExamplesShowcase onApplyPrompt={handleApplyPrompt} />
 
+          <GuideLinks />
           {/* Pricing Section */}
           <section className="py-16 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
             <div className="container mx-auto px-4 md:px-8">
@@ -875,7 +1007,7 @@ export async function getStaticProps({
   return {
     props: {
       locale,
-      ...(await serverSideTranslations(locale, ['common', 'team'])),
+      ...(await serverSideTranslations(locale, ['common', 'team', 'studio'])),
     },
   };
 }

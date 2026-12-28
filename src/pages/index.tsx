@@ -1,9 +1,9 @@
 import TeamLink from '@/components/TeamLink';
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import type { GetStaticPropsContext, NextPage } from 'next';
 import Head from 'next/head';
-import Link from 'next/link';
-import Image from 'next/legacy/image';
+import { HomeEntry, GuideLinks } from '@/components/Studio/PhotoStart';
+
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
@@ -23,48 +23,22 @@ const WhosUsing = dynamic(() => import('@/components/WhosUsing'), {
 const UseCases = dynamic(() => import('@/components/UseCases'), {
   loading: () => null,
 });
-const AIFeatureIntroModal = dynamic(
-  () => import('@/components/Modal/AIFeatureIntro'),
-  { loading: () => null },
-);
 const ResourceStore = dynamic(() => import('@/components/ResourceStore'), {
   loading: () => null,
 });
 
 const URL = `https://notion-avatar.app/`;
 
-const AI_FEATURE_INTRO_KEY = 'ai-feature-intro-dismissed';
-
 const Home: NextPage = () => {
   const { t } = useTranslation(`common`);
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
-  const [isAIFeatureModalOpen, setIsAIFeatureModalOpen] = useState(false);
+
   const {
     data: purchasedPacks = [],
     refetch,
     isLoading: isLoadingPurchases,
   } = usePurchasedPacks();
-
-  // eslint-disable-next-line consistent-return
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const dismissed = localStorage.getItem(AI_FEATURE_INTRO_KEY);
-      if (!dismissed) {
-        const timer = setTimeout(() => {
-          setIsAIFeatureModalOpen(true);
-        }, 5000);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, []);
-
-  const handleDontShowAgain = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(AI_FEATURE_INTRO_KEY, 'true');
-    }
-    setIsAIFeatureModalOpen(false);
-  };
 
   const handleDownload = async (packId: string) => {
     if (!user) {
@@ -145,7 +119,6 @@ const Home: NextPage = () => {
       <Head>
         {/* 关键资源预加载 */}
         <link rel="preload" href="/logo.gif" as="image" />
-        <link rel="preload" href="/image/avatar-diff.png" as="image" />
 
         {/* Favicon - 只保留关键尺寸 */}
         <link
@@ -250,7 +223,10 @@ const Home: NextPage = () => {
       <ProductHuntBanner />
       <Header />
       <main className="my-5">
-        <AvatarEditor />
+        <HomeEntry />
+        <div id="editor">
+          <AvatarEditor />
+        </div>
         <TeamLink source="home" />
         <section className="py-16 my-12">
           <div className="container mx-auto px-4 md:px-8">
@@ -313,62 +289,7 @@ const Home: NextPage = () => {
             </div>
           </div>
         </section>
-        {/* AI Avatar Hero Section */}
-        <section className="py-16 my-12">
-          <div className="container mx-auto px-4 md:px-8">
-            <div className="text-center mb-8">
-              <div className="relative inline-block mb-6">
-                <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 relative">
-                  {t('ai.title')}
-                </h2>
-                <div className="absolute -right-6 -top-4 md:-top-8 md:-right-12">
-                  <Image
-                    src="/icon/ai-stars.svg"
-                    width={48}
-                    height={48}
-                    alt="Stars"
-                    unoptimized
-                  />
-                </div>
-              </div>
-              <p className="text-lg md:text-xl text-gray-700 max-w-2xl mx-auto mb-8 leading-relaxed">
-                {t('ai.heroSubtitle')}
-              </p>
-              <div className="mb-8">
-                <Image
-                  src="/image/avatar-diff.png"
-                  alt="Notion AI Avatar"
-                  width={1024}
-                  height={485}
-                  className="mx-auto"
-                  priority
-                  loading="eager"
-                  unoptimized
-                />
-              </div>
-              <Link
-                href="/ai-generator"
-                className="inline-flex items-center gap-2 py-3 px-8 rounded-full bg-black text-white font-bold text-lg hover:scale-105 active:scale-95 transition-all shadow-lg hover:shadow-xl"
-              >
-                {t('ai.heroCTA')}
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 7l5 5m0 0l-5 5m5-5H6"
-                  />
-                </svg>
-              </Link>
-            </div>
-          </div>
-        </section>
-
+        <GuideLinks />
         <div id="resource-store">
           <ResourceStore
             purchasedPacks={purchasedPacks}
@@ -404,11 +325,6 @@ const Home: NextPage = () => {
         </section>
       </main>
       <Footer />
-      <AIFeatureIntroModal
-        isOpen={isAIFeatureModalOpen}
-        onClose={() => setIsAIFeatureModalOpen(false)}
-        onDontShowAgain={handleDontShowAgain}
-      />
     </>
   );
 };
@@ -416,7 +332,11 @@ const Home: NextPage = () => {
 export async function getStaticProps({ locale }: GetStaticPropsContext) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common', 'team'])),
+      ...(await serverSideTranslations(locale || 'en', [
+        'common',
+        'team',
+        'studio',
+      ])),
     },
   };
 }

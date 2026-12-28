@@ -55,6 +55,7 @@ function response() {
 function generation({
   fails = false,
   reservationError = false,
+  failedWatermark = false,
   isPaid = false,
 } = {}) {
   let held = false,
@@ -106,7 +107,8 @@ function generation({
     },
     '@/lib/date': { FREE_DAILY_LIMIT: 1 },
     '@/lib/watermark': {
-      addWatermark: async (image) => `${image}-watermarked`,
+      addWatermark: async (image) =>
+        failedWatermark ? image : `${image}-watermarked`,
     },
   });
   const request = () => ({
@@ -171,6 +173,8 @@ function generationPage({ isPaid, before, after, responses = [] }) {
   const React = require('react');
   const translation = { useTranslation: () => ({ t: (key) => key }) };
   const Result = load('src/components/AIGenerator/GeneratedResult.tsx', {
+    '@/components/Studio/ExportPanel': { default: () => null },
+    '@/components/Studio/ResultOffers': { default: () => null },
     '@/components/TeamLink': { default: () => null },
     'react/jsx-runtime': require('react/jsx-runtime'),
     'next-i18next': translation,
@@ -179,7 +183,11 @@ function generationPage({ isPaid, before, after, responses = [] }) {
   let cursor = 0,
     usage = before,
     downloads = 0;
+  const saved = [];
   const imports = {
+    '@/lib/studio': { clearDraft() {} },
+    '@/lib/checkout': {},
+    '@/components/Studio/PhotoStart': { GuideLinks: () => null },
     react: {
       ...React,
       useState(initial) {
@@ -261,6 +269,7 @@ function generationPage({ isPaid, before, after, responses = [] }) {
       createElement: () => ({
         click() {
           downloads++;
+          saved.push(this.href);
         },
       }),
       body: { appendChild() {}, removeChild() {} },
@@ -299,6 +308,7 @@ function generationPage({ isPaid, before, after, responses = [] }) {
       return find(render(), Result);
     },
     downloads: () => downloads,
+    saved,
   };
 }
 
@@ -722,10 +732,22 @@ test('failed edits keep the draft, and retrying never transfers paid rights to t
   const original = page.find(page.render(), page.Result);
   assert.equal(original.props.image, 'preview');
   assert.equal(original.props.isPaidGeneration, false);
+  assert.equal(typeof original.props.onBuy, 'function');
+  assert.equal(typeof original.props.onCredits, 'function');
   original.props.onDownload();
-  assert.equal(page.downloads(), 1);
+  assert.deepEqual(page.saved, ['revision', 'preview']);
   assert.equal(
     page.find(page.render(), 'DownloadUpgradePrompt').props.isOpen,
-    true,
+    false,
   );
+});
+
+test('a failed watermark refunds the attempt without returning a clean image', async () => {
+  const job = generation({ failedWatermark: true });
+  const res = response();
+  job.release();
+  await job.handler(job.request(), res);
+  assert.ok(res.statusCode >= 500);
+  assert.equal(res.body.image, undefined);
+  assert.deepEqual(job.stats(), { modelCalls: 1, refunded: 1, completed: 0 });
 });

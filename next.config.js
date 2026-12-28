@@ -1,7 +1,8 @@
+const nextPWA = require('next-pwa');
 const runtimeCaching = require('./pwa-cache');
 const { i18n } = require('./next-i18next.config');
 
-const withPWA = require('next-pwa')({
+const withPWA = nextPWA({
   dest: 'public',
   // Register natively in _app: next-pwa's helper also caches SSR JSON on install.
   register: false,
@@ -79,7 +80,7 @@ module.exports = withPWA({
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https: blob:",
               "font-src 'self' data:",
-              "connect-src 'self' https://uclqvnpqvartezdtmgpn.supabase.co https://www.google-analytics.com https://vitals.vercel-insights.com",
+              "connect-src 'self' https://uclqvnpqvartezdtmgpn.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://vitals.vercel-insights.com",
               "frame-ancestors 'none'",
             ].join('; '),
           },

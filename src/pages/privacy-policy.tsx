@@ -199,9 +199,13 @@ const PrivacyPolicy: NextPage = () => {
               <strong className="text-black">
                 Transient Processing Only:
               </strong>{' '}
-              Your original photo is sent to the AI model (Google Gemini) as
-              input for that single request. We do not persist it to any
-              database, file system, object storage, or backup.
+              When you select a photo on the homepage or a guide, or sign in to
+              generate, a resized copy stays temporarily in this tab’s session
+              storage so you can continue after navigation. We discard the draft
+              on authenticated import or generation and ignore drafts older than
+              20 minutes. Your original photo is sent to the AI model (Google
+              Gemini) as input for that single request. We do not persist it to
+              any database, file system, object storage, or backup.
             </li>
             <li className="relative pl-6 text-gray-700">
               <span className="absolute left-0 text-black">•</span>

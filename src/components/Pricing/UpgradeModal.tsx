@@ -1,3 +1,4 @@
+import { startPlan, planEntry } from '@/lib/checkout';
 import { event } from '@/lib/ga';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -15,7 +16,7 @@ export default function UpgradeModal({
   onClose,
   onLoginClick,
 }: UpgradeModalProps) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState<string | null>(null);
 
@@ -33,22 +34,7 @@ export default function UpgradeModal({
     setIsLoading(priceType);
 
     try {
-      const response = await fetch('/api/stripe/create-checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ priceType }),
-      });
-
-      const data = await response.json();
-
-      if (data.url) {
-        event({ action: 'begin_checkout', params: { item_name: priceType } });
-        window.location.href = data.url;
-      } else {
-        throw new Error(data.error || 'Failed to create checkout');
-      }
+      await startPlan(priceType, i18n.language || 'en', planEntry('upgrade'));
     } catch {
       event({ action: 'checkout_error', params: { item_name: priceType } });
       toast.error(t('pricing.upgradeModal.checkoutError'));

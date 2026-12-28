@@ -23,7 +23,13 @@ export default async function handler(
     } = await createClient(req, res).auth.getUser();
     if (!user) return res.status(401).end();
     const db = createServiceClient();
-    const { offer, order, checkout } = req.body || {};
+    const { offer, order, checkout, locale } = req.body || {};
+    if (
+      checkout === true &&
+      process.env.VERCEL_ENV === 'preview' &&
+      !process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
+    )
+      return res.status(403).end();
     let id = order;
     if (checkout === true && process.env.AVATAR_UNLOCK_ENABLED !== 'true')
       return res.status(403).end();
@@ -77,7 +83,10 @@ export default async function handler(
     if (checkout !== true || Date.now() - Date.parse(row.created_at) > 3600000)
       return res.status(409).end();
     const page = new URL(
-      '/ai-generator',
+      typeof locale === 'string' &&
+      ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'pt'].includes(locale)
+        ? `/${locale}/ai-generator`
+        : '/ai-generator',
       process.env.NEXT_PUBLIC_URL || 'https://notion-avatar.app',
     ).href;
     const session = await stripe.checkout.sessions.create(

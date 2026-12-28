@@ -120,6 +120,9 @@ export default async function handler(
     const finalImage = reservation.isPaid
       ? generatedImage
       : await addWatermark(generatedImage);
+    // A failed watermark must never disclose the original or consume a free turn.
+    if (!reservation.isPaid && finalImage === generatedImage)
+      throw new Error('Could not prepare preview');
     modelCompleted = true;
 
     let imagePath: string | null = null;
@@ -155,9 +158,7 @@ export default async function handler(
       success: true,
       image: finalImage,
       offer:
-        !reservation.isPaid &&
-        process.env.AVATAR_UNLOCK_ENABLED === 'true' &&
-        finalImage !== generatedImage
+        !reservation.isPaid && process.env.AVATAR_UNLOCK_ENABLED === 'true'
           ? sealOffer(user.id, reservation.id, generatedImage)
           : undefined,
       isPaid: reservation.isPaid,

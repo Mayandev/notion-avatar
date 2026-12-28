@@ -1,3 +1,7 @@
+import Image from 'next/legacy/image';
+import star from '@/components/AIGenerator/gallery/star.webp';
+import headphones from '@/components/AIGenerator/gallery/headphones.webp';
+import hoops from '@/components/AIGenerator/gallery/hoops.webp';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'next-i18next';
 import Link from 'next/link';
@@ -51,6 +55,24 @@ export default function TeamLink({
         }
         className="inline-flex items-center gap-3 border-b-2 border-yellow-400 pb-1 hover:bg-yellow-100"
       >
+        {source === 'home' && (
+          <span className="flex -space-x-2">
+            {[star, headphones, hoops].map((portrait) => (
+              <span
+                key={portrait.src}
+                className="overflow-hidden rounded-full border border-black bg-white flex"
+              >
+                <Image
+                  unoptimized
+                  src={portrait}
+                  alt=""
+                  width={40}
+                  height={40}
+                />
+              </span>
+            ))}
+          </span>
+        )}
         {t('entry')}
         <span aria-hidden="true">{source === 'result' ? '↗' : '→'}</span>
       </Link>

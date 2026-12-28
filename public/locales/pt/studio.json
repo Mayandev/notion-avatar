@@ -1,0 +1,43 @@
+{
+  "home": "Sua foto em um avatar do Notion",
+  "preview": "Confira a prévia. A foto só será enviada ao gerar.",
+  "upload": "Escolher foto",
+  "handoffError": "Não foi possível manter a foto nesta aba. Selecione novamente no gerador.",
+  "guides": "Guias de avatar",
+  "manual": "Abrir editor grátis",
+  "art": "Avatares criados por IA a partir de texto",
+  "download": "O que posso baixar?",
+  "formats": "O PNG com marca d’água é grátis. Desbloqueie uma imagem para baixar o original sem marca ou um PNG transparente em vários tamanhos.",
+  "export": "Exportar PNG",
+  "original": "Tamanho original",
+  "transparent": "Fundo transparente",
+  "exportError": "Falha ao exportar. Você ainda pode baixar o original.",
+  "save": "Baixar PNG",
+  "one": "Desbloquear este avatar",
+  "benefits": "Sem marca d’água · Transparência · Vários tamanhos",
+  "credits": "10 créditos · US$ 4,99",
+  "next": "Só para futuras gerações. Esta imagem mantém a marca d’água. Salve a prévia antes de sair.",
+  "paid": "Pagamento confirmado.",
+  "photo": {
+    "short": "Foto em avatar",
+    "heading": "Transforme uma foto em avatar do Notion",
+    "body": "Converta um retrato em desenho preto e branco. Confira a foto, escolha o sorriso e ajuste o enquadramento antes de gerar o avatar.",
+    "sub": "Qual foto usar?",
+    "tip": "Escolha uma foto nítida de uma só pessoa. Deixe espaço ao redor do cabelo e mantenha os óculos visíveis. Use JPG, PNG ou WebP de até 2 MB e entre para gerar."
+  },
+  "faces": {
+    "short": "Alternativa ao Notion Faces",
+    "heading": "Alternativa ao Notion Faces",
+    "body": "Combine traços no editor gratuito ou comece com sua foto. Esta ferramenta independente oferece duas formas de criar seu avatar.",
+    "sub": "Qual método escolher?",
+    "tip": "Sem foto, combine cabelos, olhos e acessórios no editor. Para preservar seus cachos ou a armação dos óculos, escolha uma foto e entre para usar a IA."
+  },
+  "style": {
+    "short": "Estilo Notion",
+    "heading": "Crie um avatar no estilo Notion",
+    "body": "Escolha a espessura do traço para seu retrato em preto e branco. O gerador de IA mantém a seleção e permite ajustar a expressão e o enquadramento.",
+    "sub": "Qual traço usar?",
+    "tip": "Traços grossos se destacam em ícones pequenos. Os finos mostram detalhes em retratos grandes. Para uma equipe, use o mesmo traço e o mesmo enquadramento dos ombros."
+  },
+  "saveOriginal": "Baixar original"
+}

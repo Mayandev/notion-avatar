@@ -1,0 +1,43 @@
+{
+  "home": "Dein Foto als Notion-Avatar",
+  "preview": "Erst die Vorschau. Dein Foto wird erst beim Erstellen hochgeladen.",
+  "upload": "Foto wählen",
+  "handoffError": "Das Foto konnte nicht gespeichert werden. Wähle es im Generator erneut aus.",
+  "guides": "Avatar-Anleitungen",
+  "manual": "Gratis-Editor öffnen",
+  "art": "Aus Text generierte KI-Avatare",
+  "download": "Welche Dateien kann ich speichern?",
+  "formats": "Das PNG mit Wasserzeichen ist kostenlos. Schalte ein Bild frei, um das Original ohne Wasserzeichen oder ein transparentes PNG in verschiedenen Größen zu speichern.",
+  "export": "PNG exportieren",
+  "original": "Originalgröße",
+  "transparent": "Transparenter Hintergrund",
+  "exportError": "Export fehlgeschlagen. Du kannst das Original herunterladen.",
+  "save": "PNG herunterladen",
+  "one": "Diesen Avatar freischalten",
+  "benefits": "Ohne Wasserzeichen · Transparenz · Mehrere Größen",
+  "credits": "10 Credits · 4,99 USD",
+  "next": "Nur für künftige Bilder. Dieses Bild behält sein Wasserzeichen. Speichere vorher die Vorschau.",
+  "paid": "Zahlung bestätigt.",
+  "photo": {
+    "short": "Foto in Avatar umwandeln",
+    "heading": "Vom Foto zum Notion-Avatar",
+    "body": "Verwandle ein Porträt in eine schwarz-weiße Zeichnung. Prüfe die Vorschau und wähle Lächeln und Bildausschnitt vor dem Erstellen.",
+    "sub": "Welches Foto eignet sich?",
+    "tip": "Nimm ein scharfes Einzelporträt mit etwas Platz um die Haare und gut sichtbarer Brille. Wähle JPG, PNG oder WebP bis 2 MB und melde dich zum Erstellen an."
+  },
+  "faces": {
+    "short": "Alternative zu Notion Faces",
+    "heading": "Eine Alternative zu Notion Faces",
+    "body": "Stelle dein Gesicht im kostenlosen Editor zusammen oder starte mit einem Foto. Dieses unabhängige Tool bietet dir beide Wege.",
+    "sub": "Welcher Weg passt zu mir?",
+    "tip": "Ohne Foto kombinierst du Frisuren, Augen und Accessoires im Editor. Für persönliche Details wie Locken oder Brillenrahmen wähle ein Foto und melde dich für die KI an."
+  },
+  "style": {
+    "short": "Notion-Stil",
+    "heading": "Avatar im Notion-Stil erstellen",
+    "body": "Wähle die Strichstärke für dein Schwarz-Weiß-Porträt. Der KI-Generator übernimmt sie und lässt dich Ausdruck und Ausschnitt anpassen.",
+    "sub": "Welche Strichstärke passt?",
+    "tip": "Kräftige Linien wirken bei kleinen Chat-Symbolen, feine Linien zeigen Details in großen Profilbildern. Für Teams empfehlen wir einheitliche Linien und denselben Schulteranschnitt."
+  },
+  "saveOriginal": "Original laden"
+}
