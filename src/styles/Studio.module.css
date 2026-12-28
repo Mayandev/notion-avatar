@@ -8,10 +8,11 @@
   color: var(--ink);
 }
 .home {
+  --button-shadow: #cfcfcd;
   position: relative;
   width: min(960px, 88%);
   margin: 0 auto 22px;
-  background: #fff9e6;
+  background: #fffefc;
   display: flex;
   align-items: center;
   gap: clamp(15px, 2.2vw, 36px);
@@ -91,7 +92,7 @@
 .manual:hover,
 .offer button:hover {
   transform: translateY(-2px);
-  box-shadow: 3px 4px #edc329;
+  box-shadow: 3px 4px var(--button-shadow, #edc329);
 }
 .pick:focus-within {
   outline: 3px solid #3685c8;
