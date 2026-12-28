@@ -27,6 +27,6 @@ After payment, teams of 2–3 can download immediately. Larger teams continue ge
 Compare unique users at team_page_view, team_preview_start, team_preview_complete, team_checkout and confirmed purchase. Segment by source, language and team size where available. The team_complete event tracks completion of a paid generation run. Small teams can download directly without this event. Exclude test traffic.
 
 
-## Preview testers
+## Team testers
 
-Only verified accounts in the service-only team_preview_testers table can use the free unlock in a Vercel preview. Membership is granted by user ID. Removing the membership revokes access. Normal checkout never falls back to a test unlock. Test batches stay in the preview tables for 30 days after unlocking and do not create orders, payment records or purchase events. A tester can start a new batch after unlocking the previous one. Image generation still uses the configured Gemini API.
+Only verified accounts in the service-only team_preview_testers table can use the free unlock on Vercel preview and production deployments. Membership is granted by user ID. Removing the membership revokes access. Normal checkout never falls back to a test unlock. Test batches stay in the preview tables for 30 days after unlocking and do not create orders, payment records or purchase events. A tester can start a new batch after unlocking the previous one. Image generation still uses the configured Gemini API.

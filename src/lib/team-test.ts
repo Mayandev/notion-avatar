@@ -5,7 +5,11 @@ export async function isTeamTester(
   db: ReturnType<typeof createServiceClient>,
   user: { id: string; email_confirmed_at?: string },
 ) {
-  if (process.env.VERCEL_ENV !== 'preview' || !user.email_confirmed_at)
+  const target = process.env.VERCEL_ENV;
+  if (
+    !user.email_confirmed_at ||
+    (target !== 'preview' && target !== 'production')
+  )
     return false;
   const { data, error } = await db
     .from('team_preview_testers')
