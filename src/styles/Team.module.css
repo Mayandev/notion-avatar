@@ -407,3 +407,138 @@
   background: #151513;
   color: white;
 }
+
+.stack div[data-waiting='true'] {
+  border: 2px dashed #cfceca;
+  color: #8b8a86;
+}
+.stack div:not([data-waiting='true']) {
+  position: relative;
+  z-index: 1;
+}
+.sketch {
+  width: 100%;
+  color: #171715;
+}
+.stack img {
+  width: 100%;
+}
+.pencil {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .outline {
+    stroke-dasharray: 1;
+    animation: ink 4s linear infinite;
+  }
+  .pencil {
+    display: inline;
+    animation: pencil 4s ease infinite;
+  }
+  .drawing {
+    animation: redraw 4s ease infinite;
+  }
+  .features {
+    animation: details 4s ease infinite;
+  }
+  .spark,
+  .blink {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .spark {
+    animation: sparkle 4s ease infinite;
+  }
+  .blink {
+    animation: wink 4s linear infinite;
+  }
+  .stack img,
+  .previewImage,
+  .group img {
+    animation: reveal 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .stack[data-assembling='true'] {
+    animation: gather 1.25s ease-in-out infinite alternate;
+  }
+}
+@keyframes ink {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  58%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pencil {
+  0%,
+  62%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  57% {
+    opacity: 1;
+  }
+}
+@keyframes redraw {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes details {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  53%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes sparkle {
+  0%,
+  58%,
+  92%,
+  100% {
+    transform: scale(0);
+  }
+  66% {
+    transform: scale(1.16);
+  }
+  72%,
+  84% {
+    transform: scale(1);
+  }
+}
+@keyframes wink {
+  0%,
+  71%,
+  76%,
+  100% {
+    transform: scaleY(1);
+  }
+  73% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes gather {
+  to {
+    transform: scale(0.96);
+  }
+}

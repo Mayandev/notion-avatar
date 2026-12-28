@@ -8,6 +8,7 @@ import { preparePhoto, downloadTeam, pngName } from '@/lib/team-files';
 import { begin, purchase } from '@/lib/checkout';
 import { event } from '@/lib/ga';
 import styles from '@/styles/Team.module.css';
+import TeamSketch from './TeamSketch';
 
 const AuthModal = dynamic(() => import('@/components/Auth/AuthModal'), {
   ssr: false,
@@ -102,6 +103,7 @@ export default function TeamStudio({
   const [order, setOrder] = useState<TeamOrder>();
   const [images, setImages] = useState<string[]>([]);
   const [fallback, setFallback] = useState(false);
+  const [drawingSlot, setDrawingSlot] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -358,6 +360,7 @@ export default function TeamStudio({
         sessionStorage.setItem(key, JSON.stringify(inputs));
       for (let slot = 0; slot <= n; slot += 1) {
         if (!results[slot]) {
+          setDrawingSlot(slot);
           // eslint-disable-next-line no-await-in-loop
           const output = await request<Output>('ai', {
             id: current.id,
@@ -393,6 +396,7 @@ export default function TeamStudio({
             : 'retry',
         );
     } finally {
+      setDrawingSlot(null);
       setBusy(false);
     }
   }
@@ -421,11 +425,19 @@ export default function TeamStudio({
             {complete ? (
               <FinishedPreview images={images} />
             ) : (
-              <div className={styles.stack}>
+              <div
+                className={styles.stack}
+                data-assembling={drawingSlot === count}
+              >
                 {blank(count).map((_, i) => (
-                  <div key={pngName(i, count + 1)}>
+                  <div
+                    key={pngName(i, count + 1)}
+                    data-waiting={!images[i] && drawingSlot !== i}
+                  >
                     {images[i] ? (
                       <img src={images[i]} alt={pngName(i, count + 1)} />
+                    ) : drawingSlot === i ? (
+                      <TeamSketch />
                     ) : (
                       <span>#{i + 1}</span>
                     )}
@@ -435,7 +447,16 @@ export default function TeamStudio({
             )}
           </div>
           <figcaption>
-            {t('sample', { n: count })} {fallback && t('fallback')}
+            {drawingSlot !== null ? (
+              <>
+                {drawingSlot === count ? t('group') : `#${drawingSlot + 1}`} ·{' '}
+                {t('working')}
+              </>
+            ) : (
+              <>
+                {t('sample', { n: count })} {fallback && t('fallback')}
+              </>
+            )}
           </figcaption>
         </figure>
       ) : (
