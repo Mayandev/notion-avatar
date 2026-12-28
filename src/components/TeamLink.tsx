@@ -1,7 +1,3 @@
-import Image from 'next/legacy/image';
-import star from '@/components/AIGenerator/gallery/star.webp';
-import headphones from '@/components/AIGenerator/gallery/headphones.webp';
-import hoops from '@/components/AIGenerator/gallery/hoops.webp';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'next-i18next';
 import Link from 'next/link';
@@ -53,28 +49,15 @@ export default function TeamLink({
             params: { team_source: source, language: i18n.language },
           })
         }
-        className="inline-flex items-center gap-3 border-b-2 border-yellow-400 pb-1 hover:bg-yellow-100"
+        className="group inline-flex min-h-[44px] items-center gap-2 rounded px-2 text-sm text-neutral-600 transition-colors hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
       >
-        {source === 'home' && (
-          <span className="flex -space-x-2">
-            {[star, headphones, hoops].map((portrait) => (
-              <span
-                key={portrait.src}
-                className="overflow-hidden rounded-full border border-black bg-white flex"
-              >
-                <Image
-                  unoptimized
-                  src={portrait}
-                  alt=""
-                  width={40}
-                  height={40}
-                />
-              </span>
-            ))}
-          </span>
-        )}
         {t('entry')}
-        <span aria-hidden="true">{source === 'result' ? '↗' : '→'}</span>
+        <span
+          aria-hidden="true"
+          className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+        >
+          {source === 'result' ? '↗' : '→'}
+        </span>
       </Link>
     </div>
   );
