@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { addWatermark } from '@/lib/watermark';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
@@ -28,6 +29,23 @@ async function normalize(input: unknown) {
   }
 }
 
+// Strip the source pixels on the server. Never send a clean PNG on the preview path.
+async function forDisplay(
+  result: { image: string; fallback: boolean },
+  preview: boolean,
+  group: boolean,
+) {
+  if (!preview) return result;
+  const bytes = await sharp(Buffer.from(result.image.split(',')[1], 'base64'))
+    .resize({ width: group ? 640 : 320, withoutEnlargement: true })
+    .png()
+    .toBuffer();
+  const small = `data:image/png;base64,${bytes.toString('base64')}`;
+  const image = await addWatermark(small);
+  if (!image || image === small) throw new Error('Preview unavailable');
+  return { image, fallback: result.fallback };
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -54,18 +72,26 @@ export default async function handler(
     } = await createClient(req, res).auth.getUser();
     if (!user) return res.status(401).end();
     const db = createServiceClient();
+    const preview = req.body.preview === true;
+    const table = preview ? 'team_preview_images' : 'team_images';
     const { data: order, error } = await db
-      .from('team_orders')
+      .from(preview ? 'team_previews' : 'team_orders')
       .select('members')
       .eq('id', id)
       .eq('user_id', user.id)
-      .gt('paid_at', new Date(Date.now() - 30 * 86400000).toISOString())
+      .gt(
+        preview ? 'created_at' : 'paid_at',
+        new Date(Date.now() - (preview ? 1 : 30) * 86400000).toISOString(),
+      )
       .maybeSingle();
     if (error) throw error;
-    if (!order || slot > order.members) return res.status(403).end();
+    if (!order) return res.status(403).end();
+    const count = preview ? Math.min(order.members, 3) : order.members;
+    if (slot > count) return res.status(403).end();
+    const group = slot === count;
     const fetchSaved = async () => {
       const result = await db
-        .from('team_images')
+        .from(table)
         .select('image,fallback')
         .eq('order_id', id)
         .eq('slot', slot)
@@ -74,24 +100,32 @@ export default async function handler(
       return result.data;
     };
     const saved = await fetchSaved();
-    if (saved?.image) return res.json(saved);
-    const group = slot === order.members;
+    if (saved?.image) return res.json(await forDisplay(saved, preview, group));
+    if (preview && process.env.TEAM_CHECKOUT_DISABLED === 'true')
+      return res.status(503).end();
     const input = group ? null : await normalize(photo);
     if (!group && !input) return res.status(400).end();
     const lease = randomUUID();
-    const claim = await db.rpc('claim_team_image', {
-      p_order: id,
-      p_owner: user.id,
-      p_slot: slot,
-      p_lease: lease,
-    });
+    const claim = await db.rpc(
+      preview ? 'claim_team_preview_image' : 'claim_team_image',
+      {
+        p_order: id,
+        p_owner: user.id,
+        p_slot: slot,
+        p_lease: lease,
+      },
+    );
     if (claim.error) throw claim.error;
-    if (claim.data === 'ready') return res.json(await fetchSaved());
+    if (claim.data === 'ready') {
+      const completed = await fetchSaved();
+      if (!completed?.image) return res.status(409).end();
+      return res.json(await forDisplay(completed, preview, group));
+    }
     if (claim.data === 'limit') return res.status(429).end();
     if (claim.data !== 'claimed') return res.status(409).end();
     const update = (result?: { image: string; fallback: boolean }) =>
       db
-        .from('team_images')
+        .from(table)
         .update({ lease: null, ...result })
         .eq('order_id', id)
         .eq('slot', slot)
@@ -101,7 +135,7 @@ export default async function handler(
       if (input) result = await teamMember(input);
       else {
         const refs = await db
-          .from('team_images')
+          .from(table)
           .select('slot,image')
           .eq('order_id', id)
           .lt('slot', slot)
@@ -112,7 +146,7 @@ export default async function handler(
       }
       const write = await update(result).select('slot').single();
       if (write.error || !write.data) throw new Error('Unable to save');
-      return res.json(result);
+      return res.json(await forDisplay(result, preview, group));
     } catch (e) {
       await update();
       throw e;

@@ -30,6 +30,40 @@ export default async function handler(
     const db = createServiceClient();
     const { action, id, members, locale } = req.body || {};
     const fields = 'id,members,paid_at,created_at';
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const available = () =>
+      db
+        .from('team_previews')
+        .select('id,members,created_at')
+        .eq('user_id', user.id)
+        .gt('created_at', since);
+    const slots = async (key: string) => {
+      const result = await db
+        .from('team_preview_images')
+        .select('slot')
+        .eq('order_id', key)
+        .not('image', 'is', null);
+      if (result.error) throw result.error;
+      return result.data.map((item) => item.slot as number);
+    };
+    if (action === 'preview') {
+      if (!teamPrice(members) || req.body.consent !== true)
+        return res.status(400).end();
+      if (
+        !process.env.GEMINI_API_KEY ||
+        process.env.TEAM_CHECKOUT_DISABLED === 'true'
+      )
+        return res.status(503).end();
+      const result = await db.rpc('start_team_preview', {
+        p_owner: user.id,
+        p_members: members,
+      });
+      if (result.error) throw result.error;
+      if (!result.data) return res.status(429).end();
+      const row = await available().eq('id', result.data).single();
+      if (row.error || !row.data) throw new Error('Preview unavailable');
+      return res.json({ preview: row.data });
+    }
     if (action === 'list') {
       const { data, error } = await db
         .from('team_orders')
@@ -39,7 +73,21 @@ export default async function handler(
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
-      return res.json({ orders: data });
+      const latest = await available()
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latest.error) throw latest.error;
+      const preview = latest.data;
+      const paid = preview && data.some((row) => row.id === preview.id);
+      return res.json({
+        orders: data,
+        preview: paid ? null : preview,
+        ready: preview && !paid ? await slots(preview.id) : [],
+        nextPreview: preview
+          ? new Date(Date.parse(preview.created_at) + 86400000).toISOString()
+          : null,
+      });
     }
     if (
       !['checkout', 'status'].includes(action) ||
@@ -114,6 +162,19 @@ export default async function handler(
       !process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
     )
       return res.status(403).end();
+    // Bind checkout to the owner's completed sample and original team size.
+    // Existing Stripe sessions and paid orders above remain recoverable.
+    const sample = await available().eq('id', id).maybeSingle();
+    if (sample.error) throw sample.error;
+    if (!sample.data || sample.data.members !== members)
+      return res.status(403).end();
+    const ready = await slots(id);
+    if (
+      !Array.from({ length: Math.min(members, 3) + 1 }, (_, i) => i).every(
+        (i) => ready.includes(i),
+      )
+    )
+      return res.status(409).end();
     const recent = await db
       .from('team_orders')
       .select('id', { count: 'exact', head: true })

@@ -107,14 +107,15 @@ export default function TeamPage() {
             <h1>{t(orderId ? 'order' : 'headline')}</h1>
             {!orderId && <p>{t('intro')}</p>}
           </div>
-          {!orderId && <TeamExample />}
           <TeamStudio
             key={JSON.stringify([user?.id, orderId, cancelId])}
             owner={user?.id}
             loading={isLoading || !router.isReady}
             orderId={orderId}
             cancelId={cancelId}
-          />
+          >
+            {!orderId && <TeamExample />}
+          </TeamStudio>
         </div>
         <section className={styles.steps}>
           <h2>{t('how')}</h2>

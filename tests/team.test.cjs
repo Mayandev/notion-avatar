@@ -162,7 +162,19 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
     calls = 0,
     session,
     generated = 0;
-  const records = { team_orders: [], team_images: [] };
+  const records = {
+    team_orders: [],
+    team_images: [],
+    team_previews: [],
+    team_preview_images: [],
+  };
+  const raw = await sharp({
+    create: { width: 1024, height: 1024, channels: 3, background: 'white' },
+  })
+    .png()
+    .toBuffer();
+  const clean = 'data:image/png;base64,' + raw.toString('base64');
+  let trial = true;
   const db = {
     from(table) {
       const rows = records[table],
@@ -227,8 +239,22 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
       };
     },
     rpc(name, p) {
-      assert.equal(name, 'claim_team_image');
-      records.team_images.push({
+      if (name === 'start_team_preview') {
+        assert.equal(p.p_owner, owner);
+        if (records.team_previews.length) return { data: null };
+        records.team_previews.push({
+          id,
+          user_id: owner,
+          members: p.p_members,
+          created_at: new Date().toISOString(),
+        });
+        return { data: id };
+      }
+      assert.equal(
+        name,
+        trial ? 'claim_team_preview_image' : 'claim_team_image',
+      );
+      (trial ? records.team_preview_images : records.team_images).push({
         order_id: p.p_order,
         slot: p.p_slot,
         lease: p.p_lease,
@@ -259,14 +285,24 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
       },
     },
     sharp: { default: sharp },
+    '@/lib/watermark': load('lib/watermark', {
+      sharp: { default: sharp },
+      fs: { default: fs },
+      path: { default: require('node:path') },
+    }),
     '@/lib/team': team,
     '@/lib/team-payment': team,
     '@/lib/team-portrait': {
       teamMember(photo) {
         assert.match(photo, /^data:image\/jpeg;base64,/);
+        if (trial) return { image: clean, fallback: false };
         return { image: 'avatar' + ++generated, fallback: false };
       },
       teamPortrait(images) {
+        if (trial) {
+          assert.deepEqual(images, [clean, clean]);
+          return { image: clean, fallback: false };
+        }
         assert.deepEqual(images, ['avatar1', 'avatar2']);
         return { image: 'group', fallback: false };
       },
@@ -300,6 +336,56 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
   const pay = api('stripe'),
     ai = api('ai');
   const buy = { action: 'checkout', id, locale: 'zh', members: 2, amount: 1 };
+  const jpg = await sharp({
+    create: { width: 100, height: 100, channels: 3, background: 'white' },
+  })
+    .jpeg()
+    .toBuffer();
+  const photo = 'data:image/jpeg;base64,' + jpg.toString('base64');
+  const start = { action: 'preview', members: 2, consent: true };
+  assert.equal(await pay(buy), 403);
+  assert.equal(await pay({ ...start, consent: false }), 400);
+  assert.equal((await pay(start)).preview.id, id);
+  assert.equal(await pay(start), 429);
+  assert.equal(await pay(buy), 409);
+  assert.equal(await pay({ ...buy, members: 6 }), 403);
+  assert.equal(calls, 0);
+  const sample = { id, slot: 0, preview: true };
+  assert.equal(await ai({ ...sample, slot: 3, photo }), 403);
+  assert.equal(await ai({ ...sample, preview: false }), 403);
+  for (const slot of [0, 1, 2]) {
+    const result = await ai({
+      ...sample,
+      slot,
+      photo: slot < 2 ? photo : undefined,
+    });
+    const width = slot === 2 ? 640 : 320;
+    const buffer = Buffer.from(result.image.split(',')[1], 'base64');
+    assert.equal((await sharp(buffer).metadata()).width, width);
+    assert.notEqual(result.image, clean);
+    assert.ok((await sharp(buffer).stats()).channels[0].min < 255);
+    assert.equal((await ai({ ...sample, slot })).image, result.image);
+  }
+  const watermark = imports['@/lib/watermark'];
+  const applyWatermark = watermark.addWatermark;
+  watermark.addWatermark = async (image) => image;
+  assert.equal(await ai(sample), 503);
+  watermark.addWatermark = applyWatermark;
+  const list = await pay({ action: 'list' });
+  assert.deepEqual(list.ready, [0, 1, 2]);
+  assert.ok(!JSON.stringify(list).includes('base64'));
+  user = { id: crypto.randomUUID() };
+  assert.equal(await ai(sample), 403);
+  assert.equal(await pay(buy), 403);
+  user = { id: owner };
+  const draft = records.team_previews[0],
+    time = draft.created_at;
+  draft.created_at = new Date(Date.now() - 86401000).toISOString();
+  assert.equal(await ai(sample), 403);
+  assert.equal(await pay(buy), 403);
+  draft.created_at = time;
+  // This stub omits the database trigger to exercise legacy orders without saved images.
+  trial = false;
   const res = await pay(buy);
   assert.equal(res.url, session.url);
   assert.equal(session.line_items[0].price_data.unit_amount, 999);
@@ -315,12 +401,6 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
   });
   assert.equal((await pay({ id, action: 'status' })).order.members, 2);
   assert.equal(await ai({ id, slot: 0, photo: 'bad' }), 400);
-  const jpg = await sharp({
-    create: { width: 100, height: 100, channels: 3, background: 'white' },
-  })
-    .jpeg()
-    .toBuffer();
-  const photo = 'data:image/jpeg;base64,' + jpg.toString('base64');
   assert.equal((await ai({ id, slot: 0, photo })).image, 'avatar1');
   assert.equal((await ai({ id, slot: 0 })).image, 'avatar1');
   assert.equal((await ai({ id, slot: 1, photo })).image, 'avatar2');
@@ -334,4 +414,103 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
   user = null;
   assert.equal(await ai({ id, slot: 1 }), 401);
   assert.equal(await pay(buy), 401);
+});
+
+test('private preview limits, checkout snapshot and payment unlock for small and large teams', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create schema auth; create table auth.users(id uuid primary key);create role anon;create role authenticated;create role service_role bypassrls;
+ create schema cron;create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;`);
+    for (const file of [
+      '20261221160000_team_orders',
+      '20261228090000_team_previews',
+    ]) {
+      await db.exec(
+        fs.readFileSync('supabase/migrations/' + file + '.sql', 'utf8'),
+      );
+    }
+    const scalar = async (sql) =>
+      Object.values((await db.query(sql)).rows[0])[0];
+    for (const role of ['anon', 'authenticated']) {
+      for (const table of ['team_previews', 'team_preview_images']) {
+        assert.equal(
+          await scalar(
+            `select has_table_privilege('${role}','${table}','select')`,
+          ),
+          false,
+        );
+      }
+      assert.equal(
+        await scalar(
+          `select has_function_privilege('${role}','start_team_preview(uuid,int)','execute')`,
+        ),
+        false,
+      );
+    }
+    for (const n of [2, 3, 4, 6, 15]) {
+      const owner = crypto.randomUUID();
+      await db.exec(
+        `reset role; insert into auth.users values ('${owner}'); set role service_role;`,
+      );
+      const start = () => scalar(`select start_team_preview('${owner}',${n})`);
+      const id = await start();
+      assert.ok(id);
+      assert.equal(await start(), null);
+      const count = Math.min(n, 3);
+      const claim = (slot, user = owner, preview = true) =>
+        scalar(
+          `select claim_team_${
+            preview ? 'preview_' : ''
+          }image('${id}','${user}',${slot},gen_random_uuid())`,
+        );
+      assert.equal(await claim(0, crypto.randomUUID()), 'invalid');
+      assert.equal(await claim(count + 1), 'invalid');
+      assert.equal(await claim(count), 'incomplete');
+      const checkout = () =>
+        db.exec(
+          `insert into team_orders(id,user_id,members,amount,session_id) values('${id}','${owner}',${n},${
+            n <= 5 ? 999 : 1999
+          },'cs_${n}')`,
+        );
+      await assert.rejects(checkout, /Team preview unavailable/);
+      for (let i = 0; i <= count; i++) {
+        assert.equal(await claim(i), 'claimed');
+        assert.equal(await claim(i), 'busy');
+        if (i === 0) {
+          await db.exec(
+            `update team_preview_images set lease=null, attempts=3 where order_id='${id}'`,
+          );
+          assert.equal(await claim(i), 'limit');
+        }
+        await db.exec(
+          `update team_preview_images set lease=null,image='data:image/png;base64,aGVsbG8h' where order_id='${id}' and slot=${i}`,
+        );
+        assert.equal(await claim(i), 'ready');
+      }
+      await checkout();
+      assert.equal(await claim(0, owner, false), 'invalid');
+      assert.deepEqual(
+        await scalar(
+          `select array_agg(slot order by slot) from team_images where order_id='${id}'`,
+        ),
+        n === 3 ? [0, 1, 2, 3] : [0, 1, 2],
+      );
+      await db.exec(
+        `reset role;update team_previews set created_at=now()-interval '25 hours' where id='${id}';set role service_role;`,
+      );
+      assert.equal(await claim(0), 'invalid');
+      assert.ok(await start());
+      await db.exec(
+        `reset role;delete from team_previews where id='${id}';set role service_role; update team_orders set payment_intent='pi_${n}' where id='${id}';`,
+      );
+      assert.equal(await claim(0, owner, false), 'ready');
+      assert.equal(
+        await claim(n, owner, false),
+        n <= 3 ? 'ready' : 'incomplete',
+      );
+      if (n > 3) assert.equal(await claim(3, owner, false), 'claimed');
+    }
+  } finally {
+    await db.close();
+  }
 });
