@@ -47,5 +47,8 @@
   "resume": "Kostenlose Vorschau fortsetzen",
   "previewError": "Vorschau pausiert. Fertige Bilder sind gespeichert. Versuche es später erneut.",
   "nextPreview": "Nächste kostenlose Vorschau ab {{date}}.",
-  "transparent": "Transparenter Hintergrund im ZIP"
+  "transparent": "Transparenter Hintergrund im ZIP",
+  "testMode": "Kostenloser Test · Nach dem Freischalten ist ein weiterer Test möglich.",
+  "testUnlock": "Alle {{n}} kostenlos freischalten",
+  "testDone": "Test abgeschlossen · 30 Tage zum Download"
 }

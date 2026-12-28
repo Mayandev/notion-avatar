@@ -21,4 +21,5 @@ export interface TeamOrder {
   members: number;
   created_at: string;
   paid_at: string | null;
+  test?: boolean;
 }

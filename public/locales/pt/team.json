@@ -47,5 +47,8 @@
   "resume": "Continuar prévia grátis",
   "previewError": "Prévia pausada. Os retratos prontos foram salvos. Tente novamente em breve.",
   "nextPreview": "Próxima prévia grátis em {{date}}.",
-  "transparent": "Fundos transparentes no ZIP"
+  "transparent": "Fundos transparentes no ZIP",
+  "testMode": "Teste grátis · Sem cobrança. Teste outro grupo após desbloquear.",
+  "testUnlock": "Desbloquear {{n}} pessoas grátis",
+  "testDone": "Teste concluído · Download por 30 dias"
 }

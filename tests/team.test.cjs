@@ -183,6 +183,7 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
     team_images: [],
     team_previews: [],
     team_preview_images: [],
+    team_preview_testers: [],
   };
   const raw = await sharp({
     create: { width: 1024, height: 1024, channels: 3, background: 'white' },
@@ -255,12 +256,29 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
       };
     },
     rpc(name, p) {
+      if (name === 'unlock_team_preview') {
+        if (p.p_test) {
+          assert.equal(p.p_amount, 0);
+          assert.equal(p.p_session, null);
+          records.team_previews[0].test_unlocked_at = new Date().toISOString();
+        } else
+          records.team_orders.push({
+            id: p.p_order,
+            user_id: p.p_owner,
+            members: p.p_members,
+            session_id: p.p_session,
+            amount: p.p_amount,
+            created_at: new Date().toISOString(),
+          });
+        return { data: true };
+      }
       if (name === 'start_team_preview') {
         assert.equal(p.p_owner, owner);
         if (records.team_previews.length) return { data: null };
         records.team_previews.push({
           id,
           user_id: owner,
+          test_unlocked_at: null,
           members: p.p_members,
           created_at: new Date().toISOString(),
         });
@@ -295,6 +313,7 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
     },
   };
   const imports = {
+    '@/lib/team-test': load('lib/team-test'),
     stripe: {
       default: class {
         checkout = { sessions };
@@ -421,7 +440,38 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
   assert.equal(await ai(sample), 403);
   assert.equal(await pay(buy), 403);
   draft.created_at = time;
-  // This stub omits the database trigger to exercise legacy orders without saved images.
+  const oldEnv = process.env.VERCEL_ENV;
+  const unlock = { ...buy, action: 'unlock_test' };
+  try {
+    process.env.VERCEL_ENV = 'preview';
+    user = { id: owner, email_confirmed_at: time };
+    assert.equal(await pay({ ...unlock, tester: true }), 403);
+    records.team_preview_testers.push({ user_id: owner });
+    assert.equal((await pay({ action: 'list' })).tester, true);
+    assert.equal(await ai({ id, slot: 0, test: true }), 403);
+    assert.equal(await pay(buy), 409);
+    assert.deepEqual(await pay(unlock), { unlocked: true });
+    assert.equal(calls, 0);
+    assert.equal(records.team_orders.length, 0);
+    assert.equal((await pay({ id, action: 'status' })).order.test, true);
+    assert.equal((await ai({ id, slot: 0, test: true })).image, clean);
+    assert.equal(await ai({ id, slot: 0 }), 403);
+    assert.equal(await ai(sample), 403);
+    assert.equal((await pay({ action: 'list' })).nextPreview, null);
+    user = { id: owner };
+    assert.equal(await pay(unlock), 403);
+    user = { id: owner, email_confirmed_at: time };
+    process.env.VERCEL_ENV = 'production';
+    assert.equal(await pay(unlock), 403);
+    assert.equal(await ai({ id, slot: 0, test: true }), 403);
+    assert.equal(await pay({ id, action: 'status' }), 404);
+  } finally {
+    draft.test_unlocked_at = null;
+    records.team_preview_testers.length = 0;
+    if (oldEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = oldEnv;
+  }
+  // Exercise legacy paid orders without saved images.
   trial = false;
   const res = await pay(buy);
   assert.equal(res.url, session.url);
@@ -469,7 +519,11 @@ test('private preview limits, checkout snapshot and payment unlock for small and
     const scalar = async (sql) =>
       Object.values((await db.query(sql)).rows[0])[0];
     for (const role of ['anon', 'authenticated']) {
-      for (const table of ['team_previews', 'team_preview_images']) {
+      for (const table of [
+        'team_previews',
+        'team_preview_images',
+        'team_preview_testers',
+      ]) {
         assert.equal(
           await scalar(
             `select has_table_privilege('${role}','${table}','select')`,
@@ -504,12 +558,12 @@ test('private preview limits, checkout snapshot and payment unlock for small and
       assert.equal(await claim(count + 1), 'invalid');
       assert.equal(await claim(count), 'incomplete');
       const checkout = () =>
-        db.exec(
-          `insert into team_orders(id,user_id,members,amount,session_id) values('${id}','${owner}',${n},${
+        scalar(
+          `select unlock_team_preview('${id}','${owner}',${n},'cs_${n}',${
             n <= 5 ? 999 : 1999
-          },'cs_${n}')`,
+          },false)`,
         );
-      await assert.rejects(checkout, /Team preview unavailable/);
+      assert.equal(await checkout(), false);
       for (let i = 0; i <= count; i++) {
         assert.equal(await claim(i), 'claimed');
         assert.equal(await claim(i), 'busy');
@@ -524,7 +578,8 @@ test('private preview limits, checkout snapshot and payment unlock for small and
         );
         assert.equal(await claim(i), 'ready');
       }
-      await checkout();
+      assert.equal(await checkout(), true);
+      assert.equal(await checkout(), true);
       assert.equal(await claim(0, owner, false), 'invalid');
       assert.deepEqual(
         await scalar(
@@ -546,6 +601,53 @@ test('private preview limits, checkout snapshot and payment unlock for small and
         n <= 3 ? 'ready' : 'incomplete',
       );
       if (n > 3) assert.equal(await claim(3, owner, false), 'claimed');
+    }
+    for (const n of [2, 3, 6, 15]) {
+      const owner = crypto.randomUUID();
+      await db.exec(
+        `reset role;insert into auth.users values ('${owner}');set role service_role`,
+      );
+      const id = await scalar(`select start_team_preview('${owner}',${n})`);
+      const unlock = () =>
+        scalar(
+          `select unlock_team_preview('${id}','${owner}',${n},null,0,true)`,
+        );
+      const claim = (slot) =>
+        scalar(
+          `select claim_team_preview_image('${id}','${owner}',${slot},gen_random_uuid(),true)`,
+        );
+      await assert.rejects(
+        db.exec(`insert into team_preview_testers values ('${owner}')`),
+        /permission denied/,
+      );
+      assert.equal(await unlock(), false);
+      await db.exec(
+        `reset role;insert into team_preview_testers values ('${owner}');set role service_role`,
+      );
+      assert.equal(await unlock(), false);
+      assert.equal(await claim(0), 'invalid');
+      await db.exec(
+        `insert into team_preview_images(order_id,slot,image) select '${id}',i,'data:image/png;base64,aGVsbG8h' from generate_series(0,${Math.min(
+          n,
+          3,
+        )}) i`,
+      );
+      assert.equal(await unlock(), true);
+      assert.equal(await unlock(), true);
+      assert.equal(
+        await scalar(
+          `select count(*)::int from team_orders where user_id='${owner}'`,
+        ),
+        0,
+      );
+      assert.equal(await claim(0), 'ready');
+      assert.equal(await claim(n), n > 3 ? 'incomplete' : 'ready');
+      if (n > 3) assert.equal(await claim(3), 'claimed');
+      assert.ok(await scalar(`select start_team_preview('${owner}',${n})`));
+      await db.exec(
+        `reset role;delete from team_preview_testers where user_id='${owner}';set role service_role`,
+      );
+      assert.equal(await claim(0), 'invalid');
     }
   } finally {
     await db.close();

@@ -47,5 +47,8 @@
   "resume": "Reprendre l’aperçu gratuit",
   "previewError": "Aperçu en pause. Les portraits terminés sont enregistrés. Réessayez dans un instant.",
   "nextPreview": "Prochain aperçu gratuit le {{date}}.",
-  "transparent": "Fonds transparents dans le ZIP"
+  "transparent": "Fonds transparents dans le ZIP",
+  "testMode": "Test gratuit · Aucun débit. Relancez un test après le déblocage.",
+  "testUnlock": "Débloquer les {{n}} gratuitement",
+  "testDone": "Test terminé · Téléchargement pendant 30 jours"
 }

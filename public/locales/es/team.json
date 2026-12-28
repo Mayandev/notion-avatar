@@ -47,5 +47,8 @@
   "resume": "Continuar vista previa gratis",
   "previewError": "Pausa en la vista previa. Los avatares terminados están guardados. Inténtalo en breve.",
   "nextPreview": "Próxima vista previa gratuita a partir del {{date}}.",
-  "transparent": "Fondos transparentes en el ZIP"
+  "transparent": "Fondos transparentes en el ZIP",
+  "testMode": "Prueba gratuita · Sin cargos. Prueba otro grupo tras desbloquear.",
+  "testUnlock": "Desbloquear los {{n}} gratis",
+  "testDone": "Prueba completada · Descarga durante 30 días"
 }

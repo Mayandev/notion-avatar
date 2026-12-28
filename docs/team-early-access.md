@@ -17,7 +17,7 @@ After payment, teams of 2–3 can download immediately. Larger teams continue ge
 
 ## Release checks
 
-1. Apply the team orders migration first, then `supabase/migrations/20261228090000_team_previews.sql` in the target database before deploying the new endpoints. Verify pg_cron schedules both cleanup jobs. The migration adds preview tables, functions and an order insert trigger. It leaves existing orders intact.
+1. Apply the team orders migration first, then `supabase/migrations/20261228090000_team_previews.sql` in the target database before deploying the new endpoints. Verify pg_cron schedules both cleanup jobs. The migration adds private preview tables, functions and a cleanup job. The checkout function saves the order and images in one transaction. It leaves existing orders intact.
 2. Confirm the Gemini, Supabase and Stripe configuration and the app return URL. Use Stripe test credentials on a preview deployment. Verify that the function bundle for `/api/ai/team` includes `public/watermark.png`.
 3. Run `npm test` and `npm run build`. Check a three-person and a six-person batch. Interrupt generation, resume, cancel checkout and return, verify no unpaid downloads, then test payment recovery and both ZIP formats. A six-person batch should reuse three portraits and generate three more plus the full group.
 4. When releasing, publish the matching ten locale files from the same commit with `bash infra/static/release.sh deploy` alongside the web deployment. To roll back the web app, keep the additive migration while any new checkouts are outstanding.
@@ -25,3 +25,8 @@ After payment, teams of 2–3 can download immediately. Larger teams continue ge
 ## Analytics
 
 Compare unique users at team_page_view, team_preview_start, team_preview_complete, team_checkout and confirmed purchase. Segment by source, language and team size where available. The team_complete event tracks completion of a paid generation run. Small teams can download directly without this event. Exclude test traffic.
+
+
+## Preview testers
+
+Only verified accounts in the service-only team_preview_testers table can use the free unlock in a Vercel preview. Membership is granted by user ID. Removing the membership revokes access. Normal checkout never falls back to a test unlock. Test batches stay in the preview tables for 30 days after unlocking and do not create orders, payment records or purchase events. A tester can start a new batch after unlocking the previous one. Image generation still uses the configured Gemini API.

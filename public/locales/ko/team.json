@@ -47,5 +47,8 @@
   "resume": "무료 미리보기 계속",
   "previewError": "완성된 아바타가 저장되었습니다. 잠시 후 계속하세요.",
   "nextPreview": "다음 무료 미리보기는 {{date}}부터 가능합니다.",
-  "transparent": "ZIP에 투명 배경 적용"
+  "transparent": "ZIP에 투명 배경 적용",
+  "testMode": "무료 테스트 · 결제 없이 잠금 해제 후 다시 테스트할 수 있습니다.",
+  "testUnlock": "{{n}}명 전체 무료 잠금 해제",
+  "testDone": "테스트 완료 · 30일간 다운로드 가능"
 }

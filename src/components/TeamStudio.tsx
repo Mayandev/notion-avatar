@@ -91,6 +91,7 @@ export default function TeamStudio({
   const router = useRouter();
   const proof = useRef<HTMLElement>(null);
   const [login, setLogin] = useState(false);
+  const [tester, setTester] = useState(false);
   const [history, setHistory] = useState<TeamOrder[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
@@ -143,15 +144,18 @@ export default function TeamStudio({
         paid = state.order;
         readySlots = state.ready;
         const price = teamPrice(current.members);
-        if (price) purchase('team', orderId, Math.round(price.price * 100));
+        if (price && !paid.test)
+          purchase('team', orderId, Math.round(price.price * 100));
       } else {
         const list = await request<{
           orders: TeamOrder[];
+          tester?: boolean;
           preview?: Preview;
           ready: number[];
           nextPreview?: string;
         }>('stripe', { action: 'list' });
         if (stop) return;
+        setTester(list.tester === true);
         setHistory(list.orders);
         setUntil(list.nextPreview || '');
         // Discard an expired tab draft without touching paid, unfinished orders.
@@ -186,6 +190,7 @@ export default function TeamStudio({
           id: current.id,
           slot,
           preview: !orderId,
+          test: paid?.test,
         });
         if (stop) return;
         results[slot] = output.image;
@@ -283,6 +288,16 @@ export default function TeamStudio({
     const { id } = preview;
     try {
       sessionStorage.setItem(`team:${owner}:${id}`, JSON.stringify(photos));
+      if (tester) {
+        const result = await request<{ unlocked: boolean }>('stripe', {
+          action: 'unlock_test',
+          id,
+          members: photos.length,
+        });
+        if (!result.unlocked) throw new Error('Test unavailable');
+        await router.replace(`/team?order=${id}`);
+        return;
+      }
       const { url, order: paid } = await request<Status>('stripe', {
         action: 'checkout',
         members: photos.length,
@@ -348,6 +363,7 @@ export default function TeamStudio({
             id: current.id,
             slot,
             preview: trial,
+            test: order?.test,
             photo: slot < n ? inputs[slot] : undefined,
           });
           results[slot] = output.image;
@@ -426,7 +442,10 @@ export default function TeamStudio({
         children
       )}
       <div className={styles.pricing}>
-        {!orderId && !preview && (
+        {(tester || order?.test) && (
+          <p className={styles.notice}>{t('testMode')}</p>
+        )}
+        {!orderId && !preview && !tester && (
           <>
             <p className={styles.notice}>{t('rule')}</p>
             <p className="mb-2">{t('price')}</p>
@@ -477,14 +496,22 @@ export default function TeamStudio({
           <>
             {preview && (
               <p className={styles.notice}>
-                {preview.members > 3 && t('rest', { n: preview.members - 3 })}{' '}
+                {!tester &&
+                  preview.members > 3 &&
+                  t('rest', { n: preview.members - 3 })}{' '}
                 {t('expires', { date: expires })}
               </p>
             )}
             {batch && (
               <p role="status" className="mb-3">
                 {complete
-                  ? t(preview ? 'unlock' : 'finished')
+                  ? t(
+                      preview
+                        ? 'unlock'
+                        : order?.test
+                        ? 'testDone'
+                        : 'finished',
+                    )
                   : t('progress', { done, total: count + 1 })}
               </p>
             )}
@@ -587,10 +614,12 @@ export default function TeamStudio({
                 disabled={busy}
                 onClick={checkout}
               >
-                {t('pay', {
-                  price: `$${plan.price.toFixed(2)}`,
-                  n: photos.length,
-                })}{' '}
+                {tester
+                  ? t('testUnlock', { n: photos.length })
+                  : t('pay', {
+                      price: `$${plan.price.toFixed(2)}`,
+                      n: photos.length,
+                    })}{' '}
                 →
               </button>
             )}
@@ -614,7 +643,7 @@ export default function TeamStudio({
                 )}
               </button>
             )}
-            {preview && complete && (
+            {preview && complete && !tester && (
               <small className="block mt-3">{t('terms')}</small>
             )}
             {complete && order && (
@@ -673,7 +702,7 @@ export default function TeamStudio({
                     {new Date(row.paid_at || row.created_at).toLocaleString(
                       router.locale,
                     )}{' '}
-                    · {row.members} {t('people')} →
+                    · {row.members} {t('people')} {row.test && t('testDone')} →
                   </Link>
                 ))}
               </div>

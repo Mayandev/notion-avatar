@@ -1,3 +1,4 @@
+import { isTeamTester } from '@/lib/team-test';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { watermarkedPreview } from '@/lib/team-preview';
 import { randomUUID } from 'crypto';
@@ -67,17 +68,22 @@ export default async function handler(
     if (!user) return res.status(401).end();
     const db = createServiceClient();
     const preview = req.body.preview === true;
-    const table = preview ? 'team_preview_images' : 'team_images';
-    const { data: order, error } = await db
-      .from(preview ? 'team_previews' : 'team_orders')
+    const test = req.body.test === true;
+    if (test && (preview || !(await isTeamTester(db, user))))
+      return res.status(403).end();
+    const sample = preview || test;
+    const table = sample ? 'team_preview_images' : 'team_images';
+    const query = db
+      .from(sample ? 'team_previews' : 'team_orders')
       .select('members')
       .eq('id', id)
       .eq('user_id', user.id)
       .gt(
-        preview ? 'created_at' : 'paid_at',
+        preview ? 'created_at' : test ? 'test_unlocked_at' : 'paid_at',
         new Date(Date.now() - (preview ? 1 : 30) * 86400000).toISOString(),
-      )
-      .maybeSingle();
+      );
+    if (preview) query.is('test_unlocked_at', null);
+    const { data: order, error } = await query.maybeSingle();
     if (error) throw error;
     if (!order) return res.status(403).end();
     const count = preview ? Math.min(order.members, 3) : order.members;
@@ -95,18 +101,19 @@ export default async function handler(
     };
     const saved = await fetchSaved();
     if (saved?.image) return res.json(await forDisplay(saved, preview, group));
-    if (preview && process.env.TEAM_CHECKOUT_DISABLED === 'true')
+    if (sample && process.env.TEAM_CHECKOUT_DISABLED === 'true')
       return res.status(503).end();
     const input = group ? null : await normalize(photo);
     if (!group && !input) return res.status(400).end();
     const lease = randomUUID();
     const claim = await db.rpc(
-      preview ? 'claim_team_preview_image' : 'claim_team_image',
+      sample ? 'claim_team_preview_image' : 'claim_team_image',
       {
         p_order: id,
         p_owner: user.id,
         p_slot: slot,
         p_lease: lease,
+        ...(sample ? { p_test: test } : {}),
       },
     );
     if (claim.error) throw claim.error;

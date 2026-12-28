@@ -1,3 +1,4 @@
+import { isTeamTester } from '@/lib/team-test';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import Stripe from 'stripe';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
@@ -36,7 +37,17 @@ export default async function handler(
         .from('team_previews')
         .select('id,members,created_at')
         .eq('user_id', user.id)
+        .is('test_unlocked_at', null)
         .gt('created_at', since);
+    const testOrders = () =>
+      db
+        .from('team_previews')
+        .select('id,members,created_at,test_unlocked_at')
+        .eq('user_id', user.id)
+        .gt(
+          'test_unlocked_at',
+          new Date(Date.now() - 30 * 86400000).toISOString(),
+        );
     const slots = async (key: string) => {
       const result = await db
         .from('team_preview_images')
@@ -73,6 +84,17 @@ export default async function handler(
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
+      const tester = await isTeamTester(db, user);
+      const orders = [...data];
+      if (tester) {
+        const tests = await testOrders()
+          .order('test_unlocked_at', { ascending: false })
+          .limit(100);
+        if (tests.error) throw tests.error;
+        orders.unshift(
+          ...tests.data.map((row) => ({ ...row, paid_at: null, test: true })),
+        );
+      }
       const latest = await available()
         .order('created_at', { ascending: false })
         .limit(1)
@@ -81,7 +103,8 @@ export default async function handler(
       const preview = latest.data;
       const paid = preview && data.some((row) => row.id === preview.id);
       return res.json({
-        orders: data,
+        orders,
+        tester,
         preview: paid ? null : preview,
         ready: preview && !paid ? await slots(preview.id) : [],
         nextPreview: preview
@@ -90,11 +113,28 @@ export default async function handler(
       });
     }
     if (
-      !['checkout', 'status'].includes(action) ||
+      !['checkout', 'status', 'unlock_test'].includes(action) ||
       typeof id !== 'string' ||
       !uuid.test(id)
     )
       return res.status(400).end();
+    if (action === 'unlock_test') {
+      if (!(await isTeamTester(db, user))) return res.status(403).end();
+      if (!teamPrice(members)) return res.status(400).end();
+      if (process.env.TEAM_CHECKOUT_DISABLED === 'true')
+        return res.status(503).end();
+      const result = await db.rpc('unlock_team_preview', {
+        p_order: id,
+        p_owner: user.id,
+        p_members: members,
+        p_session: null,
+        p_amount: 0,
+        p_test: true,
+      });
+      if (result.error) throw result.error;
+      if (!result.data) return res.status(409).end();
+      return res.json({ unlocked: true });
+    }
     const { data: order, error } = await db
       .from('team_orders')
       .select(`${fields},session_id`)
@@ -141,7 +181,17 @@ export default async function handler(
         ready: images.data.map((i) => i.slot),
       });
     }
+    if (action === 'status' && (await isTeamTester(db, user))) {
+      const test = await testOrders().eq('id', id).maybeSingle();
+      if (test.error) throw test.error;
+      if (test.data)
+        return res.json({
+          order: { ...test.data, paid_at: null, test: true },
+          ready: await slots(id),
+        });
+    }
     if (action !== 'checkout') return res.status(404).end();
+    if (await isTeamTester(db, user)) return res.status(409).end();
     const plan = teamPrice(members);
     if (
       !plan ||
@@ -185,7 +235,9 @@ export default async function handler(
     if ((recent.count || 0) >= 20) return res.status(429).end();
     const page = new URL(
       `${locale === 'en' ? '' : `/${locale}`}/team`,
-      process.env.NEXT_PUBLIC_URL || 'https://notion-avatar.app',
+      process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : process.env.NEXT_PUBLIC_URL || 'https://notion-avatar.app',
     ).href;
     const amount = Math.round(plan.price * 100);
     const session = await stripe.checkout.sessions.create(
@@ -218,21 +270,15 @@ export default async function handler(
       { idempotencyKey: `team-${user.id}-${id}` },
     );
     if (!session.url) throw new Error('No checkout URL');
-    const saved = await db
-      .from('team_orders')
-      .upsert(
-        { id, user_id: user.id, members, amount, session_id: session.id },
-        { onConflict: 'id', ignoreDuplicates: true },
-      );
-    if (saved.error) throw saved.error;
-    const verified = await db
-      .from('team_orders')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('session_id', session.id)
-      .eq('id', id)
-      .single();
-    if (!verified.data || verified.error) throw new Error('Order unavailable');
+    const saved = await db.rpc('unlock_team_preview', {
+      p_order: id,
+      p_owner: user.id,
+      p_members: members,
+      p_session: session.id,
+      p_amount: amount,
+      p_test: false,
+    });
+    if (saved.error || !saved.data) throw new Error('Order unavailable');
     return res.json({ url: session.url });
   } catch {
     return res.status(503).end();

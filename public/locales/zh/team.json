@@ -47,5 +47,8 @@
   "resume": "继续免费预览",
   "previewError": "预览暂停，已完成的头像已保存。请稍后继续。",
   "nextPreview": "下一次免费预览时间为 {{date}}。",
-  "transparent": "ZIP 中使用透明背景"
+  "transparent": "ZIP 中使用透明背景",
+  "testMode": "免费测试 · 不扣款，解锁后可继续测试下一组。",
+  "testUnlock": "免费解锁 {{n}} 人全套",
+  "testDone": "测试完成 · 30 天内可下载"
 }

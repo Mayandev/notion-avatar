@@ -47,5 +47,8 @@
   "resume": "Resume free preview",
   "previewError": "Preview paused. Your completed portraits are saved. Try again shortly.",
   "nextPreview": "Your next free preview is available on {{date}}.",
-  "transparent": "Use transparent backgrounds in ZIP"
+  "transparent": "Use transparent backgrounds in ZIP",
+  "testMode": "Free test · No charge. Start another batch after unlocking.",
+  "testUnlock": "Unlock all {{n}} for free",
+  "testDone": "Test complete · Download for 30 days"
 }
