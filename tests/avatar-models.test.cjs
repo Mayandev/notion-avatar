@@ -164,3 +164,22 @@ test('photo clothing follows the source by default and can be changed with a not
   assert.match(edit, /换成黑色卫衣/);
   assert.doesNotMatch(edit, /Keep the clothing from the photo/);
 });
+
+test('classic personal photos simplify the expression while respecting overrides and team style', () => {
+  const { avatarPrompt } = fixture();
+  const photo = (options) => avatarPrompt('photo2avatar', 'photo', options);
+  const classic = photo({});
+  assert.equal(classic, photo({ style: 'classic', framing: 'shoulders' }));
+  assert.match(classic, /original expression/);
+  assert.match(classic, /both shoulders and upper chest/);
+  assert.match(classic, /No teeth, extra lip lines/);
+  assert.match(photo({ expression: 'smile' }), /gentle closed smile/);
+  assert.match(photo({ expression: 'laugh' }), /joyful open laugh/);
+  assert.match(photo({ style: 'fine' }), /thin black pen/);
+  assert.match(photo({ framing: 'half' }), /waist-up/);
+  assert.match(photo({ note: 'add a scarf' }), /add a scarf/);
+  assert.match(
+    avatarPrompt('photo2avatar', 'photo', {}, false, true),
+    /confident rounded outlines/,
+  );
+});
