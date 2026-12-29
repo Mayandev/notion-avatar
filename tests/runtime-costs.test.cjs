@@ -88,9 +88,9 @@ function generation({
   const { default: handler } = load('src/pages/api/ai/generate-avatar.ts', {
     crypto: { randomUUID },
     '@/lib/gemini': {
-      generateAvatar: async (mode, input, paid, options, referenceImage) => {
+      generateAvatar: async (mode, input, tier, options, referenceImage) => {
         inputs.push({ mode, input, options, referenceImage });
-        assert.equal(paid, isPaid);
+        assert.equal(tier, isPaid ? 'paid' : 'free');
         modelCalls++;
         await gate;
         if (fails) throw Error('upstream unavailable');

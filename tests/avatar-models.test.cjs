@@ -45,13 +45,13 @@ function fixture(statuses = [], legacy = false) {
   );
   return { ...api, calls };
 }
-test('authenticated tier selects model and photo bytes stay outside prompt', async () => {
+test('personal generations use 2.5 at both tiers and photo bytes stay outside prompt', async () => {
   const { calls, generateAvatar } = fixture();
-  await generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', false);
-  await generateAvatar('text2avatar', 'curly hair', true);
+  await generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', 'free');
+  await generateAvatar('text2avatar', 'curly hair', 'paid');
   assert.deepEqual(
     calls.map((c) => c.model),
-    ['gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'],
+    ['gemini-2.5-flash-image', 'gemini-2.5-flash-image'],
   );
   const parts = calls[0].contents[0].parts;
   assert.equal(parts[1].inlineData.data, 'YWJj');
@@ -59,16 +59,38 @@ test('authenticated tier selects model and photo bytes stay outside prompt', asy
   assert.match(calls[1].contents[0].parts[0].text, /curly hair/);
   assert.equal(calls[1].config.imageConfig.aspectRatio, '1:1');
 });
-test('one legacy fallback on unavailable, no retry on rejected inputs, manual rollback', async () => {
-  const f = fixture([503]);
-  await f.generateAvatar('text2avatar', 'test', false);
-  assert.equal(f.calls[1].model, 'gemini-2.5-flash-image');
+test('only retry once on unavailability, keeping the team route and tier-specific backups', async () => {
+  const classic = 'gemini-2.5-flash-image';
+  const lite = 'gemini-3.1-flash-lite-image';
+  const flash = 'gemini-3.1-flash-image';
+  for (const [tier, primary, backup] of [
+    ['free', classic, lite],
+    ['paid', classic, flash],
+    ['team', flash, classic],
+  ]) {
+    const f = fixture([503]);
+    await f.generateAvatar('photo2avatar', 'test', tier);
+    assert.deepEqual(
+      f.calls.map((c) => c.model),
+      [primary, backup],
+    );
+    const unavailable = fixture([404, 503]);
+    await assert.rejects(
+      unavailable.generateAvatar('text2avatar', 'test', tier),
+    );
+    assert.equal(unavailable.calls.length, 2);
+  }
+});
+test('no retry on rejected inputs or in forced 2.5 mode', async () => {
   const denied = fixture([400]);
-  await assert.rejects(denied.generateAvatar('text2avatar', 'test', false));
+  await assert.rejects(denied.generateAvatar('text2avatar', 'test', 'free'));
   assert.equal(denied.calls.length, 1);
-  const rollback = fixture([], true);
-  await rollback.generateAvatar('text2avatar', 'test', true);
-  assert.equal(rollback.calls[0].model, 'gemini-2.5-flash-image');
+  const forced = fixture([503], true);
+  await assert.rejects(forced.generateAvatar('photo2avatar', 'test', 'team'));
+  assert.deepEqual(
+    forced.calls.map((c) => c.model),
+    ['gemini-2.5-flash-image'],
+  );
 });
 test('noisy 2K output fits checkout and decrypts to the identical PNG', async () => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture';
@@ -90,10 +112,11 @@ test('Gemini receives the current avatar first, then the photo, without reapplyi
   await f.generateAvatar(
     'photo2avatar',
     'data:image/jpeg;base64,YWJj',
-    true,
+    'paid',
     { framing: 'shoulders', note: '保留帽兜' },
     'data:image/png;base64,' + data,
   );
+  assert.equal(f.calls[0].model, 'gemini-2.5-flash-image');
   const parts = f.calls[0].contents[0].parts;
   assert.match(parts[0].text, /both shoulders and upper chest/);
   assert.match(parts[0].text, /保留帽兜/);

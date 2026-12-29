@@ -117,7 +117,7 @@ const premium = 'gemini-3.1-flash-image';
 export async function generateAvatar(
   mode: AIGenerationMode,
   input: string,
-  paid: boolean,
+  tier: 'free' | 'paid' | 'team',
   options: AvatarOptions = {},
   referenceImage?: string,
 ): Promise<string> {
@@ -152,13 +152,16 @@ export async function generateAvatar(
         ]
       : []),
   ];
-  const primary = paid ? premium : free;
+  // Keep the same personal style before and after payment. Teams use 3.1.
+  const legacyOnly = process.env.AVATAR_LEGACY_ONLY === 'true';
+  const primary = tier === 'team' && !legacyOnly ? premium : legacy;
+  const backup = tier === 'team' ? legacy : tier === 'paid' ? premium : free;
 
   const started = Date.now();
   async function request(model: string): Promise<string> {
     const labels = {
       model,
-      tier: paid ? 'paid' : 'free',
+      tier,
       mode,
       fallback: model !== primary,
     };
@@ -185,7 +188,8 @@ export async function generateAvatar(
         status,
         elapsedMs: Date.now() - started,
       });
-      if (model !== legacy && unavailable) return request(legacy);
+      if (model === primary && !legacyOnly && unavailable)
+        return request(backup);
       throw new Error('Image generation unavailable');
     }
     const image = result.candidates?.[0]?.content?.parts?.find(
@@ -203,5 +207,5 @@ export async function generateAvatar(
     });
     return png;
   }
-  return request(process.env.AVATAR_LEGACY_ONLY === 'true' ? legacy : primary);
+  return request(primary);
 }
