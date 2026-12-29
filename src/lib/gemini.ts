@@ -104,12 +104,7 @@ export async function generateAvatar(
   ];
   // Use the same primary model for free and paid personal avatars.
   const legacyOnly = process.env.AVATAR_LEGACY_ONLY === 'true';
-  const [primary, backup] =
-    tier === 'team'
-      ? [flash, legacy]
-      : mode === 'text2avatar'
-      ? [lite, legacy]
-      : [legacy, tier === 'paid' ? flash : lite];
+  const primary = tier === 'team' ? flash : lite;
 
   const started = Date.now();
   async function request(model: string): Promise<string> {
@@ -143,7 +138,7 @@ export async function generateAvatar(
         elapsedMs: Date.now() - started,
       });
       if (model === primary && !legacyOnly && unavailable)
-        return request(backup);
+        return request(legacy);
       throw new Error('Image generation unavailable');
     }
     const image = result.candidates?.[0]?.content?.parts?.find(

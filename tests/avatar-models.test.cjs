@@ -45,13 +45,13 @@ function fixture(statuses = [], legacy = false) {
   );
   return { ...api, calls };
 }
-test('personal photos use 2.5, text uses 3.1 Lite, photo bytes stay outside prompt', async () => {
+test('personal photos and text use 3.1 Lite and photo bytes stay outside the prompt', async () => {
   const { calls, generateAvatar } = fixture();
   await generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', 'free');
   await generateAvatar('text2avatar', 'curly hair', 'paid');
   assert.deepEqual(
     calls.map((c) => c.model),
-    ['gemini-2.5-flash-image', 'gemini-3.1-flash-lite-image'],
+    ['gemini-3.1-flash-lite-image', 'gemini-3.1-flash-lite-image'],
   );
   const parts = calls[0].contents[0].parts;
   assert.equal(parts[1].inlineData.data, 'YWJj');
@@ -59,13 +59,13 @@ test('personal photos use 2.5, text uses 3.1 Lite, photo bytes stay outside prom
   assert.match(calls[1].contents[0].parts[0].text, /curly hair/);
   assert.equal(calls[1].config.imageConfig.aspectRatio, '1:1');
 });
-test('only retry once on unavailability, keeping the team route and tier-specific backups', async () => {
+test('personal and team generations fall back to 2.5 only once on unavailability', async () => {
   const classic = 'gemini-2.5-flash-image';
   const lite = 'gemini-3.1-flash-lite-image';
   const flash = 'gemini-3.1-flash-image';
   for (const [mode, tier, primary, backup] of [
-    ['photo2avatar', 'free', classic, lite],
-    ['photo2avatar', 'paid', classic, flash],
+    ['photo2avatar', 'free', lite, classic],
+    ['photo2avatar', 'paid', lite, classic],
     ['photo2avatar', 'team', flash, classic],
     ['text2avatar', 'free', lite, classic],
     ['text2avatar', 'paid', lite, classic],
