@@ -73,8 +73,8 @@ export async function avatarPng(data: string) {
 }
 
 const legacy = 'gemini-2.5-flash-image';
-const free = 'gemini-3.1-flash-lite-image';
-const premium = 'gemini-3.1-flash-image';
+const lite = 'gemini-3.1-flash-lite-image';
+const flash = 'gemini-3.1-flash-image';
 
 export async function generateAvatar(
   mode: AIGenerationMode,
@@ -102,10 +102,14 @@ export async function generateAvatar(
         ]
       : []),
   ];
-  // Keep the same personal style before and after payment. Teams use 3.1.
+  // Use the same primary model for free and paid personal avatars.
   const legacyOnly = process.env.AVATAR_LEGACY_ONLY === 'true';
-  const primary = tier === 'team' && !legacyOnly ? premium : legacy;
-  const backup = tier === 'team' ? legacy : tier === 'paid' ? premium : free;
+  const [primary, backup] =
+    tier === 'team'
+      ? [flash, legacy]
+      : mode === 'text2avatar'
+      ? [lite, legacy]
+      : [legacy, tier === 'paid' ? flash : lite];
 
   const started = Date.now();
   async function request(model: string): Promise<string> {
@@ -113,7 +117,7 @@ export async function generateAvatar(
       model,
       tier,
       mode,
-      fallback: model !== primary,
+      fallback: !legacyOnly && model !== primary,
     };
     let result;
     try {
@@ -124,7 +128,7 @@ export async function generateAvatar(
           responseModalities: ['IMAGE'],
           imageConfig: {
             aspectRatio: '1:1',
-            ...(model === premium ? { imageSize: '1K' } : {}),
+            ...(model === flash ? { imageSize: '1K' } : {}),
           },
         },
       });
@@ -157,5 +161,5 @@ export async function generateAvatar(
     });
     return png;
   }
-  return request(primary);
+  return request(legacyOnly ? legacy : primary);
 }

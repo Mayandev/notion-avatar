@@ -45,13 +45,13 @@ function fixture(statuses = [], legacy = false) {
   );
   return { ...api, calls };
 }
-test('personal generations use 2.5 at both tiers and photo bytes stay outside prompt', async () => {
+test('personal photos use 2.5, text uses 3.1 Lite, photo bytes stay outside prompt', async () => {
   const { calls, generateAvatar } = fixture();
   await generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', 'free');
   await generateAvatar('text2avatar', 'curly hair', 'paid');
   assert.deepEqual(
     calls.map((c) => c.model),
-    ['gemini-2.5-flash-image', 'gemini-2.5-flash-image'],
+    ['gemini-2.5-flash-image', 'gemini-3.1-flash-lite-image'],
   );
   const parts = calls[0].contents[0].parts;
   assert.equal(parts[1].inlineData.data, 'YWJj');
@@ -63,21 +63,21 @@ test('only retry once on unavailability, keeping the team route and tier-specifi
   const classic = 'gemini-2.5-flash-image';
   const lite = 'gemini-3.1-flash-lite-image';
   const flash = 'gemini-3.1-flash-image';
-  for (const [tier, primary, backup] of [
-    ['free', classic, lite],
-    ['paid', classic, flash],
-    ['team', flash, classic],
+  for (const [mode, tier, primary, backup] of [
+    ['photo2avatar', 'free', classic, lite],
+    ['photo2avatar', 'paid', classic, flash],
+    ['photo2avatar', 'team', flash, classic],
+    ['text2avatar', 'free', lite, classic],
+    ['text2avatar', 'paid', lite, classic],
   ]) {
     const f = fixture([503]);
-    await f.generateAvatar('photo2avatar', 'test', tier);
+    await f.generateAvatar(mode, 'test', tier);
     assert.deepEqual(
       f.calls.map((c) => c.model),
       [primary, backup],
     );
     const unavailable = fixture([404, 503]);
-    await assert.rejects(
-      unavailable.generateAvatar('text2avatar', 'test', tier),
-    );
+    await assert.rejects(unavailable.generateAvatar(mode, 'test', tier));
     assert.equal(unavailable.calls.length, 2);
   }
 });
@@ -85,6 +85,9 @@ test('no retry on rejected inputs or in forced 2.5 mode', async () => {
   const denied = fixture([400]);
   await assert.rejects(denied.generateAvatar('text2avatar', 'test', 'free'));
   assert.equal(denied.calls.length, 1);
+  const forcedText = fixture([], true);
+  await forcedText.generateAvatar('text2avatar', 'test', 'paid');
+  assert.equal(forcedText.calls[0].model, 'gemini-2.5-flash-image');
   const forced = fixture([503], true);
   await assert.rejects(forced.generateAvatar('photo2avatar', 'test', 'team'));
   assert.deepEqual(
