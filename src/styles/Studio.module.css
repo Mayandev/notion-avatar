@@ -229,21 +229,18 @@
   grid-template-columns: repeat(3, 1fr);
 }
 .actions,
-.strokes,
 .buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
 }
-.actions,
-.strokes {
+.actions {
   margin: 22px 0 12px;
 }
 .manual {
   background: var(--lemon);
   color: var(--ink);
 }
-.strokes button,
 .buttons button {
   background: white;
   border-radius: 9px;
@@ -251,11 +248,6 @@
   border: 1.5px solid #bfbbb1;
   font-size: 14px;
 }
-.strokes svg {
-  width: 53px;
-  margin: auto;
-}
-.strokes [aria-pressed='true'],
 .buttons [aria-pressed='true'] {
   background: var(--lemon);
   border-color: var(--ink);

@@ -21,7 +21,7 @@
   "photo": {
     "short": "Photo en avatar",
     "heading": "Transformer une photo en avatar Notion",
-    "body": "Transformez un portrait en dessin noir et blanc. Vérifiez l’aperçu et choisissez le sourire et le cadrage avant de générer votre avatar.",
+    "body": "Choisissez un portrait, vérifiez l’aperçu et créez un avatar en noir et blanc au trait.",
     "sub": "Quelle photo choisir ?",
     "tip": "Utilisez une photo nette d’une seule personne. Laissez de la place autour des cheveux et gardez les lunettes visibles. Choisissez un JPG, PNG ou WebP de 2 Mo maximum et connectez-vous pour générer."
   },
@@ -35,9 +35,9 @@
   "style": {
     "short": "Style Notion",
     "heading": "Créer un avatar de style Notion",
-    "body": "Choisissez l’épaisseur du trait de votre portrait en noir et blanc. Le générateur IA reprend ce réglage et vous permet d’ajuster l’expression et le cadrage.",
-    "sub": "Quelle épaisseur choisir ?",
-    "tip": "Un trait épais reste lisible dans une petite icône de discussion. Un trait fin révèle les détails en grand format. Pour une équipe, gardez le même trait et le même cadrage aux épaules."
+    "body": "Importez une photo ou décrivez une personne pour créer un avatar en noir et blanc sur fond blanc, au trait.",
+    "sub": "Comment rendre un petit avatar reconnaissable ?",
+    "tip": "Choisissez une photo bien éclairée où l’on voit clairement un seul visage. Pour une description, précisez un ou deux traits distinctifs, comme la coiffure, les lunettes ou un chapeau."
   },
   "saveOriginal": "Télécharger l’original"
 }

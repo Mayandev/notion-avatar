@@ -2,7 +2,6 @@ import { sealOffer } from '@/lib/unlock';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'crypto';
 import { generateAvatar } from '@/lib/gemini';
-import { hasChanges, validOptions } from '@/lib/avatar-options';
 import { AIGenerateRequest, AIGenerateResponse } from '@/types/ai';
 import {
   createClient,
@@ -22,28 +21,13 @@ export default async function handler(
       .status(405)
       .json({ success: false, error: 'Method Not Allowed' });
   }
-  const {
-    mode,
-    image,
-    description,
-    options = {},
-    referenceImage,
-  } = (req.body || {}) as AIGenerateRequest;
-  const editing = referenceImage !== undefined;
+  const { mode, image, description } = (req.body || {}) as AIGenerateRequest;
   if (
     !['photo2avatar', 'text2avatar'].includes(mode) ||
-    !validOptions(options) ||
-    (editing &&
-      (!hasChanges(options) ||
-        typeof referenceImage !== 'string' ||
-        !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(
-          referenceImage,
-        ))) ||
-    (mode === 'photo2avatar' &&
-      (!editing || image !== undefined) &&
-      (typeof image !== 'string' || !image)) ||
+    req.body.referenceImage !== undefined ||
+    req.body.options !== undefined ||
+    (mode === 'photo2avatar' && (typeof image !== 'string' || !image)) ||
     (mode === 'text2avatar' &&
-      !editing &&
       (typeof description !== 'string' ||
         !description.trim() ||
         description.length > 1000))
@@ -114,8 +98,6 @@ export default async function handler(
       mode,
       (mode === 'photo2avatar' ? image : description) || '',
       reservation.isPaid === true ? 'paid' : 'free',
-      options,
-      referenceImage,
     );
     const finalImage = reservation.isPaid
       ? generatedImage

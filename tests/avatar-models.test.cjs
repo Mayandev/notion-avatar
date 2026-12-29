@@ -107,79 +107,38 @@ test('noisy 2K output fits checkout and decrypts to the identical PNG', async ()
   assert.deepEqual([info.width, info.height, info.channels], [1024, 1024, 1]);
 });
 
-test('Gemini receives the current avatar first, then the photo, without reapplying the original style', async () => {
+test('original personal prompts keep the same fixed instructions across tiers', async () => {
   const f = fixture();
-  await f.generateAvatar(
-    'photo2avatar',
-    'data:image/jpeg;base64,YWJj',
-    'paid',
-    { framing: 'shoulders', note: '保留帽兜' },
-    'data:image/png;base64,' + data,
-  );
-  assert.equal(f.calls[0].model, 'gemini-2.5-flash-image');
-  const parts = f.calls[0].contents[0].parts;
-  assert.match(parts[0].text, /both shoulders and upper chest/);
-  assert.match(parts[0].text, /保留帽兜/);
-  assert.doesNotMatch(parts[0].text, /confident rounded outlines|YWJj/);
-  assert.equal(parts.length, 3);
-  assert.equal(parts[1].inlineData.mimeType, 'image/png');
-  assert.ok(parts[1].inlineData.data === data);
-  assert.equal(parts[2].inlineData.data, 'YWJj');
-});
-
-test('text generation applies explicit choices and editing does not repeat the old description', async () => {
-  const f = fixture();
-  const prompt = f.avatarPrompt('text2avatar', 'round glasses and a hoodie', {
-    style: 'bold',
-    expression: 'smile',
-    framing: 'close',
-  });
-  assert.match(prompt, /round glasses/);
-  assert.match(prompt, /brush outlines/);
-  assert.match(prompt, /closed smile/);
-  assert.match(prompt, /close-up/);
-  assert.match(prompt, /hoodie/);
-  assert.doesNotMatch(prompt, /upper chest/);
-  const edit = f.avatarPrompt(
-    'text2avatar',
-    'old description',
-    { note: 'thinner glasses' },
-    true,
-  );
-  assert.match(edit, /thinner glasses/);
-  assert.doesNotMatch(edit, /upper chest|old description|SECOND image/);
-});
-
-test('photo clothing follows the source by default and can be changed with a note alone', () => {
-  const { avatarPrompt } = fixture();
-  const base = avatarPrompt('photo2avatar', 'photo');
-  assert.match(base, /Keep the clothing from the photo/);
-  assert.doesNotMatch(base, /hoodie/);
-  const edit = avatarPrompt(
-    'photo2avatar',
-    'photo',
-    { note: '换成黑色卫衣' },
-    true,
-  );
-  assert.match(edit, /换成黑色卫衣/);
-  assert.doesNotMatch(edit, /Keep the clothing from the photo/);
-});
-
-test('classic personal photos simplify the expression while respecting overrides and team style', () => {
-  const { avatarPrompt } = fixture();
-  const photo = (options) => avatarPrompt('photo2avatar', 'photo', options);
-  const classic = photo({});
-  assert.equal(classic, photo({ style: 'classic', framing: 'shoulders' }));
-  assert.match(classic, /original expression/);
-  assert.match(classic, /both shoulders and upper chest/);
-  assert.match(classic, /No teeth, extra lip lines/);
-  assert.match(photo({ expression: 'smile' }), /gentle closed smile/);
-  assert.match(photo({ expression: 'laugh' }), /joyful open laugh/);
-  assert.match(photo({ style: 'fine' }), /thin black pen/);
-  assert.match(photo({ framing: 'half' }), /waist-up/);
-  assert.match(photo({ note: 'add a scarf' }), /add a scarf/);
+  const text = '女生戴着圆框眼镜，别着星星发夹。';
+  for (const tier of ['free', 'paid']) {
+    await f.generateAvatar('text2avatar', text, tier);
+    await f.generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', tier);
+  }
+  const parts = f.calls.map((c) => c.contents[0].parts);
+  assert.deepEqual(parts[0], parts[2]);
+  assert.deepEqual(parts[1], parts[3]);
+  assert.equal(parts[0].length, 1);
+  assert.equal(parts[1].length, 2);
+  assert.ok(parts[0][0].text.endsWith('User description: ' + text));
   assert.match(
-    avatarPrompt('photo2avatar', 'photo', {}, false, true),
-    /confident rounded outlines/,
+    parts[1][0].text,
+    /Keep the person's key facial features recognizable but simplified/,
+  );
+  for (const p of parts) {
+    assert.match(p[0].text, /Cartoon proportions with slightly larger head/);
+    assert.match(p[0].text, /Head and shoulders composition only/);
+    assert.doesNotMatch(
+      p[0].text,
+      /Note:|portrait edits|Character description|SECOND image/,
+    );
+  }
+});
+test('team portraits keep their own group style and model', async () => {
+  const f = fixture();
+  await f.generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', 'team');
+  assert.equal(f.calls[0].model, 'gemini-3.1-flash-image');
+  assert.match(
+    f.calls[0].contents[0].parts[0].text,
+    /A friendly studio teammate/,
   );
 });

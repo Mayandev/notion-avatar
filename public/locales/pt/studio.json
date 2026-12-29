@@ -21,7 +21,7 @@
   "photo": {
     "short": "Foto em avatar",
     "heading": "Transforme uma foto em avatar do Notion",
-    "body": "Converta um retrato em desenho preto e branco. Confira a foto, escolha o sorriso e ajuste o enquadramento antes de gerar o avatar.",
+    "body": "Escolha um retrato, confira a prévia e crie um avatar em preto e branco com traços à mão.",
     "sub": "Qual foto usar?",
     "tip": "Escolha uma foto nítida de uma só pessoa. Deixe espaço ao redor do cabelo e mantenha os óculos visíveis. Use JPG, PNG ou WebP de até 2 MB e entre para gerar."
   },
@@ -35,9 +35,9 @@
   "style": {
     "short": "Estilo Notion",
     "heading": "Crie um avatar no estilo Notion",
-    "body": "Escolha a espessura do traço para seu retrato em preto e branco. O gerador de IA mantém a seleção e permite ajustar a expressão e o enquadramento.",
-    "sub": "Qual traço usar?",
-    "tip": "Traços grossos se destacam em ícones pequenos. Os finos mostram detalhes em retratos grandes. Para uma equipe, use o mesmo traço e o mesmo enquadramento dos ombros."
+    "body": "Envie uma foto ou descreva uma pessoa para criar um avatar em preto e branco com traços à mão sobre fundo branco.",
+    "sub": "Como deixar o avatar fácil de reconhecer em tamanho pequeno?",
+    "tip": "Escolha uma foto individual bem iluminada em que o rosto apareça com nitidez. Se usar texto, cite uma ou duas características marcantes, como o penteado, os óculos ou um chapéu."
   },
   "saveOriginal": "Baixar original"
 }

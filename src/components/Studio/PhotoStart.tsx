@@ -3,7 +3,6 @@ import Link from 'next/link';
 import Image from 'next/legacy/image';
 import { useTranslation } from 'next-i18next';
 import { useRouter } from 'next/router';
-import type { AvatarOptions } from '@/lib/avatar-options';
 import { event } from '@/lib/ga';
 import { saveDraft, clearDraft, Entry, guides, Guide } from '@/lib/studio';
 import { preparePhoto } from '@/lib/prepare-photo';
@@ -51,13 +50,7 @@ export function PhotoPair({ side = false }: { side?: boolean }) {
   );
 }
 
-export function PhotoStart({
-  source,
-  style,
-}: {
-  source: Entry;
-  style?: AvatarOptions['style'];
-}) {
+export function PhotoStart({ source }: { source: Entry }) {
   const { t } = useTranslation('studio');
   const { t: common } = useTranslation('common');
   const router = useRouter();
@@ -99,11 +92,11 @@ export function PhotoStart({
       return;
     }
     try {
-      saveDraft(photo, source, style);
+      saveDraft(photo, source);
       event({ action: 'photo_selected', params: { entry: source, language } });
       const ok = await router.push({
         pathname: '/ai-generator',
-        query: { from: source, ...(style ? { style } : {}) },
+        query: { from: source },
         hash: 'ai-generator',
       });
       if (!ok) throw new Error('Navigation cancelled');

@@ -25,14 +25,16 @@ function tab(t) {
   });
   return rows;
 }
-test('photo handoff restores source and style in this tab, discarding stale or invalid data', (t) => {
+test('photo handoff restores only the photo and source in this tab, discarding stale or invalid data', (t) => {
   const rows = tab(t);
   const photo = 'data:image/jpeg;base64,QUJD';
-  studio.saveDraft(photo, 'style', 'fine');
+  studio.saveDraft(photo, 'style');
   const draft = studio.readDraft();
   assert.equal(draft.photo, photo);
   assert.equal(draft.source, 'style');
-  assert.equal(draft.style, 'fine');
+  assert.equal(draft.style, undefined);
+  rows.set(studio.homePhotoKey, JSON.stringify({ ...draft, style: 'fine' }));
+  assert.deepEqual(studio.readDraft(), draft);
   assert.ok(draft.expires <= Date.now() + 1200000);
   rows.set(
     studio.homePhotoKey,

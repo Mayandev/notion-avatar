@@ -24,8 +24,6 @@ function load(file, imports = {}, globals = {}) {
     process: { env: {} },
     console: { error() {} },
     require(name) {
-      if (name === '@/lib/avatar-options')
-        return load('src/lib/avatar-options.ts');
       if (name === '@/lib/ga') return { event() {} };
       if (name === '@/lib/unlock') return require('./unlock-helper.cjs');
       if (!(name in imports)) throw Error(`Unexpected import ${name}`);
@@ -88,8 +86,8 @@ function generation({
   const { default: handler } = load('src/pages/api/ai/generate-avatar.ts', {
     crypto: { randomUUID },
     '@/lib/gemini': {
-      generateAvatar: async (mode, input, tier, options, referenceImage) => {
-        inputs.push({ mode, input, options, referenceImage });
+      generateAvatar: async (mode, input, tier, ...extra) => {
+        inputs.push({ mode, input, extra });
         assert.equal(tier, isPaid ? 'paid' : 'free');
         modelCalls++;
         await gate;
@@ -236,7 +234,6 @@ function generationPage({ isPaid, before, after, responses = [] }) {
     '@/components/Header',
     '@/components/Footer',
     '@/components/AIGenerator/ModeSelector',
-    '@/components/AIGenerator/AvatarControls',
     '@/components/AIGenerator/ImageUploader',
     '@/components/AIGenerator/TextInput',
     '@/components/AIGenerator/GeneratingStatus',
@@ -602,10 +599,14 @@ test('quota days use UTC across client, server and database timezones', () => {
   assert.equal(getToday(new Date('2026-10-30T17:15:00-07:00')), '2026-10-31');
 });
 
-test('invalid choices and empty or malformed edits never start a generation', async () => {
+test('obsolete adjustments and invalid descriptions never start a generation', async () => {
   const g = generation();
   g.release();
   for (const details of [
+    { options: { style: 'classic' } },
+    { description: '   ' },
+    { description: 'x'.repeat(1001) },
+    { referenceImage: 'data:image/png;base64,iVBORw0KGgo=' },
     { options: null },
     { options: [] },
     { options: { style: 'invalid' } },
@@ -631,28 +632,19 @@ test('invalid choices and empty or malformed edits never start a generation', as
   assert.equal(g.stats().modelCalls, 0);
 });
 
-test('photo refinement passes a separate current avatar and consumes one normal reservation', async () => {
+test('photo generation sends only the original photo to the model and consumes one reservation', async () => {
   const g = generation();
   g.release();
   const req = g.request(),
     res = response();
-  req.body = {
-    mode: 'photo2avatar',
-    image: 'data:image/jpeg;base64,YWJj',
-    referenceImage:
-      'data:image/png;base64,' +
-      fs.readFileSync('public/image/avatar-diff.png').toString('base64'),
-    options: { framing: 'shoulders', note: '保留帽兜' },
-  };
+  req.body = { mode: 'photo2avatar', image: 'data:image/jpeg;base64,YWJj' };
   await g.handler(req, res);
   assert.equal(res.statusCode, 200);
   assert.equal(g.inputs[0].input, req.body.image);
-  assert.equal(g.inputs[0].referenceImage, req.body.referenceImage);
-  assert.deepEqual(g.inputs[0].options, req.body.options);
+  assert.equal(g.inputs[0].extra.length, 0);
   assert.deepEqual(g.stats(), { modelCalls: 1, completed: 1, refunded: 0 });
 });
-
-test('page sends selected controls, keeps the photo and edits only the chosen version', async () => {
+test('photo and text requests contain only one input and reset preserves the draft', async () => {
   const usage = {
     remaining: 5,
     total: 1,
@@ -662,84 +654,44 @@ test('page sends selected controls, keeps the photo and edits only the chosen ve
   };
   const page = generationPage({ isPaid: true, before: usage, after: usage });
   const image = 'data:image/jpeg;base64,YWJj';
-  const options = {
-    style: 'fine',
-    expression: 'smile',
-    note: '细框眼镜，换成黑色卫衣',
-  };
   page.find(page.render(), 'ImageUploader').props.onImageSelect(image);
-  page.find(page.render(), 'AvatarControls').props.onChange(options);
   await page.button('ai.generate').props.onClick();
-  assert.deepEqual(page.requests[0], { mode: 'photo2avatar', image, options });
+  assert.deepEqual(page.requests[0], { mode: 'photo2avatar', image });
   const first = page.find(page.render(), page.Result);
-  first.props.onRefine();
-  assert.equal(page.button('ai.adjust.apply').props.disabled, true);
-  const edits = { framing: 'shoulders' };
-  page.find(page.render(), 'AvatarControls').props.onChange(edits);
-  await page.button('ai.adjust.apply').props.onClick();
-  assert.deepEqual(page.requests[1], {
-    mode: 'photo2avatar',
-    image,
-    referenceImage: first.props.image,
-    options: edits,
-  });
-  const second = page.find(page.render(), page.Result);
-  assert.equal(second.props.versions.length, 2);
-  assert.equal(second.props.selected, 1);
-  second.props.onSelect(0);
-  assert.equal(page.find(page.render(), page.Result).props.selected, 0);
-  second.props.onReset();
+  assert.equal(first.props.onRefine, undefined);
+  first.props.onReset();
   assert.equal(page.find(page.render(), 'ImageUploader').props.preview, image);
+  await page.generate();
+  assert.deepEqual(page.requests[1], {
+    mode: 'text2avatar',
+    description: 'Offline regression test',
+  });
 });
-
-test('failed edits keep the draft, and retrying never transfers paid rights to the free source', async () => {
+test('a new generation never inherits download rights from the previous one', async () => {
   const usage = {
     remaining: 2,
     total: 1,
-    freeRemaining: 0,
-    paidCredits: 2,
+    freeRemaining: 1,
+    paidCredits: 1,
     isUnlimited: false,
   };
   const page = generationPage({
-    before: { ...usage, freeRemaining: 1, remaining: 3 },
+    before: usage,
     after: usage,
     responses: [
+      { success: true, image: 'original', isPaid: true },
       { success: true, image: 'preview', isPaid: false, offer: 'offer-1' },
-      { success: false, error: 'test failure' },
-      { success: true, image: 'revision', isPaid: true },
     ],
   });
   const first = await page.generate();
-  first.props.onRefine();
-  const options = { note: 'Keep the smile' };
-  page.find(page.render(), 'AvatarControls').props.onChange(options);
-  await page.button('ai.adjust.apply').props.onClick();
-  assert.deepEqual(
-    page.find(page.render(), 'AvatarControls').props.value,
-    options,
-  );
-  await page.button('ai.adjust.apply').props.onClick();
-  assert.deepEqual(page.requests[2], {
-    mode: 'text2avatar',
-    referenceImage: 'preview',
-    options,
-  });
-  const revision = page.find(page.render(), page.Result);
-  assert.equal(revision.props.versions.length, 2);
-  revision.props.onDownload();
-  assert.equal(page.downloads(), 1);
-  revision.props.onSelect(0);
-  const original = page.find(page.render(), page.Result);
-  assert.equal(original.props.image, 'preview');
-  assert.equal(original.props.isPaidGeneration, false);
-  assert.equal(typeof original.props.onBuy, 'function');
-  assert.equal(typeof original.props.onCredits, 'function');
-  original.props.onDownload();
-  assert.deepEqual(page.saved, ['revision', 'preview']);
-  assert.equal(
-    page.find(page.render(), 'DownloadUpgradePrompt').props.isOpen,
-    false,
-  );
+  first.props.onDownload();
+  first.props.onReset();
+  const second = await page.generate();
+  assert.equal(second.props.isPaidGeneration, false);
+  assert.equal(typeof second.props.onBuy, 'function');
+  assert.equal(typeof second.props.onCredits, 'function');
+  second.props.onDownload();
+  assert.deepEqual(page.saved, ['original', 'preview']);
 });
 
 test('a failed watermark refunds the attempt without returning a clean image', async () => {

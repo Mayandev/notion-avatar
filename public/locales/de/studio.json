@@ -21,7 +21,7 @@
   "photo": {
     "short": "Foto in Avatar umwandeln",
     "heading": "Vom Foto zum Notion-Avatar",
-    "body": "Verwandle ein Porträt in eine schwarz-weiße Zeichnung. Prüfe die Vorschau und wähle Lächeln und Bildausschnitt vor dem Erstellen.",
+    "body": "Wähle ein Porträt, prüfe die Vorschau und erstelle einen schwarz-weißen Avatar im Zeichenstil.",
     "sub": "Welches Foto eignet sich?",
     "tip": "Nimm ein scharfes Einzelporträt mit etwas Platz um die Haare und gut sichtbarer Brille. Wähle JPG, PNG oder WebP bis 2 MB und melde dich zum Erstellen an."
   },
@@ -35,9 +35,9 @@
   "style": {
     "short": "Notion-Stil",
     "heading": "Avatar im Notion-Stil erstellen",
-    "body": "Wähle die Strichstärke für dein Schwarz-Weiß-Porträt. Der KI-Generator übernimmt sie und lässt dich Ausdruck und Ausschnitt anpassen.",
-    "sub": "Welche Strichstärke passt?",
-    "tip": "Kräftige Linien wirken bei kleinen Chat-Symbolen, feine Linien zeigen Details in großen Profilbildern. Für Teams empfehlen wir einheitliche Linien und denselben Schulteranschnitt."
+    "body": "Lade ein Foto hoch oder beschreibe eine Person, um einen schwarz-weißen Avatar im Zeichenstil auf weißem Grund zu erstellen.",
+    "sub": "Wie bleibt mein Avatar auch in klein erkennbar?",
+    "tip": "Wähle ein gleichmäßig beleuchtetes Einzelporträt mit gut sichtbarem Gesicht. Nenne im Text ein oder zwei markante Merkmale wie Frisur, Brille oder Hut."
   },
   "saveOriginal": "Original laden"
 }

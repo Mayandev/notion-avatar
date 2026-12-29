@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { GetStaticPropsContext, GetStaticPaths } from 'next';
 import Head from 'next/head';
 import Image from 'next/legacy/image';
@@ -18,7 +17,6 @@ import star from '@/components/AIGenerator/gallery/star.webp';
 import headphones from '@/components/AIGenerator/gallery/headphones.webp';
 import hoops from '@/components/AIGenerator/gallery/hoops.webp';
 import { guides, Guide } from '@/lib/studio';
-import { choices, AvatarOptions } from '@/lib/avatar-options';
 import {
   getCanonicalUrl,
   getHreflangLinks,
@@ -30,7 +28,6 @@ export default function GuidePage({ guide }: { guide: Guide }) {
   const { t } = useTranslation('studio');
   const { t: common } = useTranslation('common');
   const { locale } = useRouter();
-  const [style, setStyle] = useState<AvatarOptions['style']>('classic');
   const path = `/${guides[guide]}`;
   const url = getCanonicalUrl(path, locale);
   const title = t(`${guide}.heading`);
@@ -71,43 +68,13 @@ export default function GuidePage({ guide }: { guide: Guide }) {
             </Link>
             <h1>{title}</h1>
             <p>{description}</p>
-            {guide === 'style' && (
-              <div
-                className={styles.strokes}
-                role="group"
-                aria-label={common('ai.adjust.style')}
-              >
-                {choices.style.map((s, i) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={s === style}
-                    onClick={() => setStyle(s)}
-                  >
-                    <svg viewBox="0 0 56 18" aria-hidden="true">
-                      <path
-                        d="M3 13C13 4 27 1 25 7C21 15 34 13 51 5"
-                        stroke="currentColor"
-                        fill="none"
-                        strokeLinecap="round"
-                        strokeWidth={[2.8, 1.2, 5][i]}
-                      />
-                    </svg>
-                    {common(`ai.adjust.${s}`)}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className={styles.actions}>
               {guide === 'faces' && (
                 <Link className={styles.manual} href="/#editor">
                   {t('manual')} →
                 </Link>
               )}
-              <PhotoStart
-                source={guide}
-                style={guide === 'style' ? style : undefined}
-              />
+              <PhotoStart source={guide} />
             </div>
             <small>{t('preview')}</small>
           </div>
@@ -148,7 +115,7 @@ export default function GuidePage({ guide }: { guide: Guide }) {
             <Link
               href={{
                 pathname: '/ai-generator',
-                query: { from: guide, ...(guide === 'style' ? { style } : {}) },
+                query: { from: guide },
                 hash: 'ai-generator',
               }}
             >

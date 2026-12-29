@@ -1,5 +1,3 @@
-import type { AvatarOptions } from './avatar-options';
-
 export const guides = {
   photo: 'photo-to-notion-avatar',
   faces: 'notion-faces-alternative',
@@ -20,19 +18,14 @@ const lifetime = 20 * 60 * 1000;
 type Draft = {
   photo: string;
   source: Entry;
-  style?: AvatarOptions['style'];
   expires: number;
 };
 
 // One pending photo per tab, never included in a URL, cookie or analytics event.
-export function saveDraft(
-  photo: string,
-  source: Entry,
-  style?: AvatarOptions['style'],
-) {
+export function saveDraft(photo: string, source: Entry) {
   sessionStorage.setItem(
     homePhotoKey,
-    JSON.stringify({ photo, source, style, expires: Date.now() + lifetime }),
+    JSON.stringify({ photo, source, expires: Date.now() + lifetime }),
   );
 }
 export function clearDraft() {
@@ -52,7 +45,11 @@ export function readDraft(): Draft | undefined {
       typeof draft.photo === 'string' &&
       draft.photo.startsWith('data:image/jpeg;base64,')
     )
-      return { ...draft, source: entryOf(draft.source) };
+      return {
+        photo: draft.photo,
+        expires: draft.expires,
+        source: entryOf(draft.source),
+      };
   } catch {
     /* Storage may be disabled in private browsing. */
   }

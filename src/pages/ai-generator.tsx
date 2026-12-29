@@ -21,15 +21,12 @@ import {
   AIGenerateResponse,
   AIGenerationResult,
 } from '@/types/ai';
-import type { AvatarOptions } from '@/lib/avatar-options';
-import { hasChanges } from '@/lib/avatar-options';
 import { useAIUsage } from '@/hooks/useAIUsage';
 import { useAuth } from '@/contexts/AuthContext';
 
 import dynamic from 'next/dynamic';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import AvatarControls from '@/components/AIGenerator/AvatarControls';
 import ModeSelector from '@/components/AIGenerator/ModeSelector';
 import ImageUploader from '@/components/AIGenerator/ImageUploader';
 import TextInput from '@/components/AIGenerator/TextInput';
@@ -61,9 +58,6 @@ const ExamplesShowcase = dynamic(
   { loading: () => null },
 );
 
-// Keep a bounded history in this tab only. Do not persist photos or checkout offers.
-const VERSION_LIMIT = 6;
-
 interface AIGeneratorPageProps {
   locale?: string;
 }
@@ -78,18 +72,8 @@ export default function AIGeneratorPage({
   const [mode, setMode] = useState<AIGenerationMode>('photo2avatar');
   const [inputImage, setInputImage] = useState<string>('');
   const [inputText, setInputText] = useState<string>('');
-  const [options, setOptions] = useState<AvatarOptions>({});
-  const [edits, setEdits] = useState<AvatarOptions>({});
-  const [editing, setEditing] = useState(false);
-  const [versions, setVersions] = useState<AIGenerationResult[]>([]);
-  const [selected, setSelected] = useState(0);
-  const generatedResult = versions[selected];
-  const clearResults = () => {
-    setEditing(false);
-    setEdits({});
-    setSelected(0);
-    setVersions([]);
-  };
+  const [generatedResult, setGeneratedResult] = useState<AIGenerationResult>();
+  const clearResults = () => setGeneratedResult(undefined);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
@@ -108,9 +92,6 @@ export default function AIGeneratorPage({
       saved && (saved.source === source || (source === 'direct' && user?.id))
         ? saved
         : undefined;
-    const style = draft?.style || query.get('style');
-    if (style === 'bold' || style === 'fine' || style === 'classic')
-      setOptions((prev) => ({ ...prev, style }));
     setEntry(draft?.source || source);
     if (draft) {
       setInputImage(draft.photo);
@@ -169,11 +150,7 @@ export default function AIGeneratorPage({
         const checkout = pending();
         if (checkout?.product === 'avatar' && checkout.reference === order)
           setEntry(entryOf(checkout.entry));
-        setEditing(false);
-        setSelected(0);
-        setVersions([
-          { version: 1, image: data.image, isPaid: data.paid, order },
-        ]);
+        setGeneratedResult({ image: data.image, isPaid: data.paid, order });
         if (data.paid) {
           if (query.has('unlock')) purchase('avatar', order, 199);
           event({
@@ -206,12 +183,10 @@ export default function AIGeneratorPage({
         checkout: true,
       });
       if (data.paid) {
-        setVersions((current) =>
-          current.map((item) =>
-            item === generatedResult
-              ? { version: item.version, image: data.image, isPaid: true }
-              : item,
-          ),
+        setGeneratedResult((current) =>
+          current === generatedResult
+            ? { image: data.image, isPaid: true }
+            : current,
         );
         setIsDownloadPromptOpen(false);
       } else if (data.url) {
@@ -274,13 +249,13 @@ export default function AIGeneratorPage({
     if (isGenerating) return;
     event({
       action: 'avatar_generate_click',
-      params: { entry, mode, refinement: editing },
+      params: { entry, mode },
     });
     // Preserve the preview across a full-page OAuth return in this tab.
     if (!user) {
       if (mode === 'photo2avatar' && inputImage) {
         try {
-          saveDraft(inputImage, entry, options.style);
+          saveDraft(inputImage, entry);
         } catch {
           toast.error(t('studio:handoffError'));
         }
@@ -296,12 +271,11 @@ export default function AIGeneratorPage({
       return;
     }
 
-    if (editing && (!generatedResult || !hasChanges(edits))) return;
-    if (!editing && mode === 'photo2avatar' && !inputImage) {
+    if (mode === 'photo2avatar' && !inputImage) {
       toast.error(t('ai.uploadTip'));
       return;
     }
-    if (!editing && mode === 'text2avatar' && !inputText.trim()) {
+    if (mode === 'text2avatar' && !inputText.trim()) {
       toast.error(t('ai.descPlaceholder'));
       return;
     }
@@ -320,10 +294,7 @@ export default function AIGeneratorPage({
         body: JSON.stringify({
           mode,
           image: mode === 'photo2avatar' && inputImage ? inputImage : undefined,
-          description:
-            !editing && mode === 'text2avatar' ? inputText.trim() : undefined,
-          options: editing ? edits : options,
-          referenceImage: editing ? generatedResult.image : undefined,
+          description: mode === 'text2avatar' ? inputText.trim() : undefined,
         }),
       });
 
@@ -332,7 +303,7 @@ export default function AIGeneratorPage({
       if (response.status === 401) {
         if (mode === 'photo2avatar' && inputImage) {
           try {
-            saveDraft(inputImage, entry, options.style);
+            saveDraft(inputImage, entry);
           } catch {
             toast.error(t('studio:handoffError'));
           }
@@ -347,24 +318,14 @@ export default function AIGeneratorPage({
       }
 
       if (data.success && data.image) {
-        const next = [
-          ...versions,
-          {
-            version: (versions[versions.length - 1]?.version || 0) + 1,
-            image: data.image,
-            offer: data.offer,
-            isPaid: data.isPaid === true,
-          },
-        ];
-        // Keep the source version even if the user edited the oldest thumbnail.
-        if (next.length > VERSION_LIMIT) next.splice(selected === 0 ? 1 : 0, 1);
-        setVersions(next);
-        setSelected(next.length - 1);
-        setEditing(false);
-        setEdits({});
+        setGeneratedResult({
+          image: data.image,
+          offer: data.offer,
+          isPaid: data.isPaid === true,
+        });
         event({
           action: 'avatar_generated',
-          params: { entry, mode, paid: !!data.isPaid, refinement: editing },
+          params: { entry, mode, paid: !!data.isPaid },
         });
         await incrementUsage();
       } else {
@@ -423,7 +384,6 @@ export default function AIGeneratorPage({
     clearDraft();
     setMode('text2avatar');
     setInputText(prompt);
-    setOptions({});
     clearResults();
     scrollToGenerator();
   };
@@ -523,7 +483,7 @@ export default function AIGeneratorPage({
   const renderContent = () => {
     if (isGenerating || recovering) return <GeneratingStatus />;
 
-    if (generatedResult && !editing) {
+    if (generatedResult) {
       return (
         <GeneratedResult
           entry={entry}
@@ -536,14 +496,6 @@ export default function AIGeneratorPage({
           }
           onCredits={!usageState.isUnlimited ? buyCredits : undefined}
           image={generatedResult.image}
-          versions={versions}
-          selected={selected}
-          onSelect={setSelected}
-          onRefine={() => {
-            setEdits({});
-            setEditing(true);
-            scrollToGenerator();
-          }}
           onDownload={handleDownload}
           onReset={clearResults}
           remaining={usageState.remaining}
@@ -556,65 +508,37 @@ export default function AIGeneratorPage({
     }
 
     const photo = mode === 'photo2avatar';
-    const ready = editing
-      ? hasChanges(edits)
-      : photo
-      ? !!inputImage
-      : !!inputText.trim();
+    const ready = photo ? !!inputImage : !!inputText.trim();
     const cost = usageState.freeRemaining
       ? 'ai.adjust.free'
       : 'ai.adjust.credit';
     return (
-      <div className="w-full grid gap-3 md:grid-cols-2 md:gap-8">
-        <div className="min-w-0 md:flex md:flex-col md:justify-center">
-          {editing && generatedResult ? (
-            <div className="flex flex-col items-center gap-1.5 md:gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={generatedResult.image}
-                alt={t('ai.title')}
-                className="w-full aspect-square object-contain max-w-[144px] md:max-w-xs rounded-2xl border-2 border-black"
-              />
-              <button
-                type="button"
-                className="text-sm underline"
-                onClick={() => setEditing(false)}
-              >
-                {t('ai.adjust.back')}
-              </button>
-            </div>
-          ) : photo ? (
-            <ImageUploader
-              preview={inputImage}
-              onImageSelect={(selectedPhoto) => {
-                clearDraft();
-                setInputImage(selectedPhoto);
-                event({
-                  action: 'photo_selected',
-                  params: {
-                    entry,
-                    language: router.locale || 'en',
-                    surface: 'generator',
-                  },
-                });
-              }}
-              disabled={isDisabled}
-            />
-          ) : (
-            <TextInput
-              value={inputText}
-              onChange={setInputText}
-              disabled={isDisabled}
-            />
-          )}
-        </div>
-        <div className="min-w-0 flex flex-col items-center md:order-first md:border-r md:pr-8">
-          <AvatarControls
-            value={editing ? edits : options}
-            onChange={editing ? setEdits : setOptions}
-            editing={editing}
-            showNote={editing || photo}
+      <div className="w-full max-w-md mx-auto">
+        {photo ? (
+          <ImageUploader
+            preview={inputImage}
+            onImageSelect={(selectedPhoto) => {
+              clearDraft();
+              setInputImage(selectedPhoto);
+              event({
+                action: 'photo_selected',
+                params: {
+                  entry,
+                  language: router.locale || 'en',
+                  surface: 'generator',
+                },
+              });
+            }}
+            disabled={isDisabled}
           />
+        ) : (
+          <TextInput
+            value={inputText}
+            onChange={setInputText}
+            disabled={isDisabled}
+          />
+        )}
+        <div className="flex flex-col items-center">
           {user && canGenerate && !usageState.isUnlimited && (
             <p
               className="mt-3 text-xs text-gray-600 text-center"
@@ -629,11 +553,7 @@ export default function AIGeneratorPage({
             type="button"
             className="mt-3 w-full py-3 px-4 rounded-full bg-black text-white font-bold text-lg hover:bg-gray-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {isDisabled
-              ? t('ai.upgrade')
-              : editing
-              ? t('ai.adjust.apply')
-              : t('ai.generate')}
+            {isDisabled ? t('ai.upgrade') : t('ai.generate')}
           </button>
           {isDisabled ? (
             <p className="mt-3 text-center text-sm text-gray-600">
@@ -842,7 +762,11 @@ export default function AIGeneratorPage({
           </section>
           {/* Generator Section */}
           <section id="ai-generator" className="mb-16 scroll-mt-20">
-            <div className="mx-auto bg-white rounded-3xl shadow-xl p-4 sm:p-7 border-4 border-black max-w-4xl">
+            <div
+              className={`mx-auto bg-white rounded-3xl shadow-xl p-4 sm:p-7 border-4 border-black ${
+                generatedResult ? 'max-w-4xl' : 'max-w-lg'
+              }`}
+            >
               {!generatedResult && !isGenerating && !recovering && (
                 <ModeSelector
                   currentMode={mode}
@@ -850,7 +774,6 @@ export default function AIGeneratorPage({
                     if (nextMode !== mode) {
                       clearDraft();
                       setMode(nextMode);
-                      setOptions({});
                     }
                   }}
                 />

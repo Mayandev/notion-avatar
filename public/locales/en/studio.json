@@ -21,7 +21,7 @@
   "photo": {
     "short": "Photo to avatar",
     "heading": "Photo to Notion Avatar",
-    "body": "Turn a portrait into a black-and-white drawing. Preview your photo, choose a smile and frame the shoulders before generating your avatar.",
+    "body": "Choose a portrait, check the preview and generate a hand-drawn black-and-white avatar.",
     "sub": "Which photo works best?",
     "tip": "Use a clear portrait of one person. Leave space around the hair and keep glasses visible. Select a JPG, PNG or WebP up to 2 MB and sign in to generate."
   },
@@ -35,9 +35,9 @@
   "style": {
     "short": "Notion style guide",
     "heading": "Notion Style Avatar Maker",
-    "body": "Choose the line weight for your black-and-white portrait. Take your choice into the AI generator and adjust the expression and crop.",
-    "sub": "How do I choose a line weight?",
-    "tip": "Bold outlines read well in a tiny chat icon. Fine lines keep small details visible in a larger portrait. For a matching team, use the same stroke and shoulder crop for everyone."
+    "body": "Upload a photo or describe a person to create a hand-drawn black-and-white avatar on a white background.",
+    "sub": "How can I make a small avatar easy to recognize?",
+    "tip": "Choose a well-lit solo photo with a clear view of the face. For a text prompt, mention one or two distinctive features, such as a hairstyle, glasses or a hat."
   },
   "saveOriginal": "Download original"
 }
