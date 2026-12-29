@@ -5,12 +5,7 @@ const asPng = (buffer: Buffer) =>
   `data:image/png;base64,${buffer.toString('base64')}`;
 
 export async function teamMember(photo: string) {
-  const image = await generateAvatar('photo2avatar', photo, 'team', {
-    style: 'classic',
-    expression: 'smile',
-    framing: 'shoulders',
-    note: 'A friendly studio teammate. Simple black ink, clean rounded strokes, white paper. Keep both shoulders and upper chest. A natural relaxed closed-mouth smile.',
-  });
+  const image = await generateAvatar('photo2avatar', photo, 'team');
   return { image, fallback: false };
 }
 
