@@ -2,7 +2,11 @@ import { sealOffer } from '@/lib/unlock';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'crypto';
 import { generateAvatar } from '@/lib/gemini';
-import { AIGenerateRequest, AIGenerateResponse } from '@/types/ai';
+import {
+  AIGenerateRequest,
+  AIGenerateResponse,
+  AvatarPreview,
+} from '@/types/ai';
 import {
   createClient,
   createServiceClient,
@@ -21,6 +25,7 @@ export default async function handler(
       .status(405)
       .json({ success: false, error: 'Method Not Allowed' });
   }
+  const deadline = Date.now() + 45000;
   const { mode, image, description } = (req.body || {}) as AIGenerateRequest;
   if (
     !['photo2avatar', 'text2avatar'].includes(mode) ||
@@ -94,17 +99,74 @@ export default async function handler(
       });
     }
     reservationId = reservation.id;
-    const generatedImage = await generateAvatar(
-      mode,
-      (mode === 'photo2avatar' ? image : description) || '',
-      reservation.isPaid === true ? 'paid' : 'free',
+    const paid = reservation.isPaid === true;
+    const unlock = !paid && process.env.AVATAR_UNLOCK_ENABLED === 'true';
+    let pair =
+      !paid &&
+      req.headers['x-avatar-choices'] === '2' &&
+      process.env.AVATAR_DUAL_PREVIEW !== 'false';
+    if (pair && unlock) {
+      // Old schemas can sell only one image per usage. Fail back to one
+      // preview during a rolling migration, before paying for a second call.
+      try {
+        const check = await service
+          .from('avatar_unlocks')
+          .select('second_of', { head: true })
+          .limit(1);
+        if (check.error) pair = false;
+      } catch {
+        pair = false;
+      }
+    }
+    const draw = async () => {
+      const result = await generateAvatar(
+        mode,
+        (mode === 'photo2avatar' ? image : description) || '',
+        paid ? 'paid' : 'free',
+        ...(pair ? [deadline] : []),
+      );
+      const preview = paid ? result.image : await addWatermark(result.image);
+      if (!paid && (!preview || preview === result.image))
+        throw new Error('Could not prepare preview');
+      return { ...result, preview };
+    };
+
+    // One reservation, at most two independent draws. A failed draw must not
+    // lose a usable preview, and an all-failed pair is refunded just once.
+    const attempts = await Promise.allSettled(
+      pair ? [draw(), draw()] : [draw()],
     );
-    const finalImage = reservation.isPaid
-      ? generatedImage
-      : await addWatermark(generatedImage);
-    // A failed watermark must never disclose the original or consume a free turn.
-    if (!reservation.isPaid && finalImage === generatedImage)
-      throw new Error('Could not prepare preview');
+    const available = attempts.flatMap((a) =>
+      a.status === 'fulfilled' ? [a.value] : [],
+    );
+    const [first, second] = available;
+    if (!first) throw new Error('No usable avatar');
+    const generatedImage = first.image;
+    const choice = (result: typeof first, other: boolean): AvatarPreview => ({
+      image: result.preview,
+      generation: result.generation,
+      offer: unlock
+        ? sealOffer(
+            user.id,
+            other ? randomUUID() : reservation.id,
+            result.image,
+            other ? reservation.id : undefined,
+          )
+        : undefined,
+    });
+    const primary = choice(first, false);
+    let alternative: AvatarPreview | undefined;
+    if (second && second.image !== first.image) {
+      const next = choice(second, true);
+      // Both encrypted originals count against the serverless response limit.
+      // Base64 is ASCII. Leave space for JSON and model metadata.
+      const bytes = [primary, next].reduce(
+        (total, item) => total + item.image.length + (item.offer?.length || 0),
+        0,
+      );
+      if (bytes < 4000000 && (!unlock || (primary.offer && next.offer)))
+        alternative = next;
+    }
     modelCompleted = true;
 
     let imagePath: string | null = null;
@@ -138,12 +200,9 @@ export default async function handler(
     }
     return res.status(200).json({
       success: true,
-      image: finalImage,
-      offer:
-        !reservation.isPaid && process.env.AVATAR_UNLOCK_ENABLED === 'true'
-          ? sealOffer(user.id, reservation.id, generatedImage)
-          : undefined,
-      isPaid: reservation.isPaid,
+      ...primary,
+      alternative,
+      isPaid: paid,
     });
   } catch (error) {
     // A successful but unacknowledged completion must never be refunded twice.
@@ -173,5 +232,6 @@ export default async function handler(
 }
 
 export const config = {
+  maxDuration: 60,
   api: { bodyParser: { sizeLimit: '4mb' } },
 };

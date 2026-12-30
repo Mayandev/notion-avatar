@@ -50,5 +50,9 @@
   "transparent": "Transparenter Hintergrund im ZIP",
   "testMode": "Kostenloser Test · Nach dem Freischalten ist ein weiterer Test möglich.",
   "testUnlock": "Alle {{n}} kostenlos freischalten",
-  "testDone": "Test abgeschlossen · 30 Tage zum Download"
+  "testDone": "Test abgeschlossen · 30 Tage zum Download",
+  "caseHeading": "Drei Fotos, ein Teambild",
+  "caseNote": "Gemini hat die drei öffentlichen Beispielfotos einzeln gezeichnet. Die Kreise entsprechen dem Layout des Team-Downloads. Wechsle zwischen Fotos und Avataren, um sie zu vergleichen.",
+  "casePhotos": "Fotos",
+  "caseAvatars": "KI-Avatare"
 }

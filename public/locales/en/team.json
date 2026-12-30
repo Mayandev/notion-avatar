@@ -50,5 +50,9 @@
   "transparent": "Use transparent backgrounds in ZIP",
   "testMode": "Free test · No charge. Start another batch after unlocking.",
   "testUnlock": "Unlock all {{n}} for free",
-  "testDone": "Test complete · Download for 30 days"
+  "testDone": "Test complete · Download for 30 days",
+  "caseHeading": "Three photos, one team portrait",
+  "caseNote": "These public sample photos were drawn individually by Gemini. We used the same circular layout as the team download. Switch views to compare each photo with its avatar.",
+  "casePhotos": "Photos",
+  "caseAvatars": "AI avatars"
 }

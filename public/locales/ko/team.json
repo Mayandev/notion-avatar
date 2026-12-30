@@ -50,5 +50,9 @@
   "transparent": "ZIP에 투명 배경 적용",
   "testMode": "무료 테스트 · 결제 없이 잠금 해제 후 다시 테스트할 수 있습니다.",
   "testUnlock": "{{n}}명 전체 무료 잠금 해제",
-  "testDone": "테스트 완료 · 30일간 다운로드 가능"
+  "testDone": "테스트 완료 · 30일간 다운로드 가능",
+  "caseHeading": "사진 세 장으로 만든 팀 초상화",
+  "caseNote": "공개 예시 사진 세 장을 Gemini로 각각 그린 뒤 팀 버전과 같은 원형으로 배치했습니다. 사진과 아바타를 전환해 비교해 보세요.",
+  "casePhotos": "원본 사진",
+  "caseAvatars": "AI 아바타"
 }

@@ -65,6 +65,7 @@ test('purchase requires a matching verified checkout and emits no order or sessi
   const calls = [];
   const checkout = load('lib/checkout', {
     './studio': studio,
+    './avatar-models': load('lib/avatar-models'),
     './ga': { event: (e) => calls.push(e) },
   });
   let receipt = { product: 'credits', paid: false };
@@ -185,7 +186,7 @@ test('plan receipt uses only server-side Stripe details for the authenticated ow
   session.metadata.price_type = 'avatar';
   assert.equal(await request(), 404);
 });
-test('all three guides and export actions have ten localized versions with unique sitemap entries', () => {
+test('all guides and export actions have ten localized versions with unique sitemap entries', () => {
   const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
   const english = require('../public/locales/en/studio.json');
   for (const loc of [
@@ -204,9 +205,19 @@ test('all three guides and export actions have ten localized versions with uniqu
       fs.readFileSync('public/locales/' + loc + '/studio.json', 'utf8'),
     );
     assert.deepEqual(Object.keys(dict).sort(), Object.keys(english).sort());
+    assert.deepEqual(
+      Object.keys(dict.reason).sort(),
+      Object.keys(english.reason).sort(),
+    );
+    assert.match(dict.unlockChoice, /{{name}}/);
+    const team = JSON.parse(
+      fs.readFileSync('public/locales/' + loc + '/team.json', 'utf8'),
+    );
+    for (const k of ['casePhotos', 'caseAvatars', 'caseHeading', 'caseNote'])
+      assert.ok(team[k]?.trim(), loc + ' ' + k);
     assert.equal(
       new Set(Object.keys(studio.guides).map((k) => dict[k].heading)).size,
-      3,
+      4,
     );
     for (const [key, slug] of Object.entries(studio.guides)) {
       assert.deepEqual(Object.keys(dict[key]), Object.keys(english[key]));
@@ -220,4 +231,73 @@ test('all three guides and export actions have ten localized versions with uniqu
       );
     }
   }
+});
+
+test('text replaces photo in the tab and malformed, stale or ambiguous drafts are rejected', (t) => {
+  const rows = tab(t);
+  const photo = 'data:image/jpeg;base64,QUJD';
+  studio.saveDraft(photo, 'home');
+  studio.saveTextDraft('  眼镜和耳机  ', 'style');
+  const draft = studio.readDraft();
+  assert.deepEqual(draft, {
+    mode: 'text2avatar',
+    description: '  眼镜和耳机  ',
+    source: 'style',
+    expires: draft.expires,
+  });
+  assert.equal(rows.size, 1);
+  for (const override of [
+    { description: ' ' },
+    { description: 'a'.repeat(1001) },
+    { description: [] },
+    { photo },
+    { expires: Date.now() - 1 },
+    { expires: Date.now() + 3600000 },
+  ]) {
+    rows.set(studio.homePhotoKey, JSON.stringify({ ...draft, ...override }));
+    assert.equal(studio.readDraft(), undefined);
+    assert.equal(rows.size, 0);
+  }
+});
+
+test('checkout restores only approved model fields for the verified purchase in this tab', (t) => {
+  const rows = tab(t),
+    calls = [];
+  const models = load('lib/avatar-models');
+  const checkout = load('lib/checkout', {
+    './studio': studio,
+    './avatar-models': models,
+    './ga': { event: (e) => calls.push(e) },
+  });
+  const source = {
+    mode: 'photo2avatar',
+    model: models.lite,
+    fallback: false,
+    description: 'private-prompt',
+    image: 'private-photo',
+  };
+  checkout.begin('avatar', 'private-order', 'home', 1.99, source);
+  assert.doesNotMatch(
+    [...rows.values()].join(''),
+    /private-prompt|private-photo/,
+  );
+  checkout.purchase('avatar', 'mismatch', 199);
+  checkout.purchase('avatar', 'private-order', 199);
+  checkout.purchase('avatar', 'private-order', 199);
+  assert.deepEqual(
+    calls.map((c) => c.action),
+    ['begin_checkout', 'purchase'],
+  );
+  for (const { params } of calls) {
+    assert.equal(params.avatar_model, models.lite);
+    assert.equal(params.mode, 'photo2avatar');
+    assert.equal(params.model_fallback, 'no');
+  }
+  checkout.begin('credits', 'private-order-2', 'direct', 4.99, source);
+  const row = checkout.pending();
+  row.source.model = 'private-tampered';
+  rows.set('avatar:checkout', JSON.stringify(row));
+  checkout.purchase('credits', 'private-order-2', 499);
+  assert.equal(calls.at(-1).params.avatar_model, undefined);
+  assert.doesNotMatch(JSON.stringify(calls), /private-/);
 });

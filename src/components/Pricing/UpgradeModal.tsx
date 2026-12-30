@@ -1,3 +1,4 @@
+import type { AvatarSource } from '@/lib/avatar-models';
 import { startPlan, planEntry } from '@/lib/checkout';
 import { event } from '@/lib/ga';
 import { useState } from 'react';
@@ -6,12 +7,14 @@ import { useTranslation } from 'next-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface UpgradeModalProps {
+  source?: AvatarSource;
   isOpen: boolean;
   onClose: () => void;
   onLoginClick: () => void;
 }
 
 export default function UpgradeModal({
+  source,
   isOpen,
   onClose,
   onLoginClick,
@@ -34,7 +37,12 @@ export default function UpgradeModal({
     setIsLoading(priceType);
 
     try {
-      await startPlan(priceType, i18n.language || 'en', planEntry('upgrade'));
+      await startPlan(
+        priceType,
+        i18n.language || 'en',
+        planEntry('upgrade'),
+        source,
+      );
     } catch {
       event({ action: 'checkout_error', params: { item_name: priceType } });
       toast.error(t('pricing.upgradeModal.checkoutError'));

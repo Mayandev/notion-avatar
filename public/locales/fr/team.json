@@ -50,5 +50,9 @@
   "transparent": "Fonds transparents dans le ZIP",
   "testMode": "Test gratuit · Aucun débit. Relancez un test après le déblocage.",
   "testUnlock": "Débloquer les {{n}} gratuitement",
-  "testDone": "Test terminé · Téléchargement pendant 30 jours"
+  "testDone": "Test terminé · Téléchargement pendant 30 jours",
+  "caseHeading": "Trois photos, un portrait d’équipe",
+  "caseNote": "Gemini a dessiné séparément les portraits à partir de trois photos publiques. La disposition en cercles est celle du fichier d’équipe. Alternez entre les photos et les avatars pour les comparer.",
+  "casePhotos": "Photos",
+  "caseAvatars": "Avatars IA"
 }

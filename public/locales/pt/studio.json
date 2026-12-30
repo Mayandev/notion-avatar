@@ -2,6 +2,7 @@
   "home": "Sua foto em um avatar do Notion",
   "preview": "Confira a prévia. A foto só será enviada ao gerar.",
   "upload": "Escolher foto",
+  "textHandoffError": "Não foi possível salvar a descrição nesta aba. Copie o texto antes de entrar.",
   "handoffError": "Não foi possível manter a foto nesta aba. Selecione novamente no gerador.",
   "guides": "Guias de avatar",
   "manual": "Abrir editor grátis",
@@ -39,5 +40,33 @@
     "sub": "Como deixar o avatar fácil de reconhecer em tamanho pequeno?",
     "tip": "Escolha uma foto individual bem iluminada em que o rosto apareça com nitidez. Se usar texto, cite uma ou duas características marcantes, como o penteado, os óculos ou um chapéu."
   },
-  "saveOriginal": "Baixar original"
+  "saveOriginal": "Baixar original",
+  "choose": "Escolha seu favorito",
+  "version": "Versão {{name}}",
+  "unlockChoice": "Desbloquear {{name}} · US$ 1,99",
+  "once": "Pagamento único pela imagem escolhida. Sem assinatura.",
+  "retention": "Por quanto tempo a imagem fica salva?",
+  "rate": "Gostou deste avatar?",
+  "up": "Gostei",
+  "down": "Não gostei",
+  "thanks": "Obrigado pela opinião",
+  "compare": "Comparar com a foto",
+  "showAvatar": "Ver avatar",
+  "freeDraw": "1 uso grátis · Até 2 prévias",
+  "freeFaq": "Entre para gerar até duas prévias com marca d’água uma vez por dia. Baixe as prévias grátis ou compre apenas sua favorita.",
+  "reason": {
+    "likeness": "Pouca semelhança",
+    "style": "Estilo",
+    "details": "Detalhes",
+    "other": "Outro"
+  },
+  "profile": {
+    "short": "Criar foto de perfil",
+    "heading": "Criador de foto de perfil para o Notion",
+    "body": "Crie seu retrato em preto e branco com uma foto ou à mão. Troque o exemplo e confira se os óculos e o cabelo aparecem bem em um círculo pequeno.",
+    "sub": "Como deixar a foto reconhecível em 32 px?",
+    "tip": "Use um recorte quadrado e deixe uma margem ao redor do cabelo. Destaque um detalhe, como óculos redondos. Confira o menor círculo antes de enviar o PNG nas configurações do Notion."
+  },
+  "trySample": "Trocar exemplo",
+  "saveOther": "Para guardar a outra prévia, baixe-a antes de pagar."
 }

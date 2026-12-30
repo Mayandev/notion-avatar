@@ -4,7 +4,7 @@
 .offers,
 .guides {
   --ink: #161614;
-  --lemon: #ffe46c;
+  --paper: #f5f5f3;
   color: var(--ink);
 }
 .home {
@@ -92,7 +92,7 @@
 .manual:hover,
 .offer button:hover {
   transform: translateY(-2px);
-  box-shadow: 3px 4px var(--button-shadow, #edc329);
+  box-shadow: 3px 4px var(--button-shadow, #cdcdca);
 }
 .pick:focus-within {
   outline: 3px solid #3685c8;
@@ -124,7 +124,7 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
-  text-decoration-color: #d5a800;
+  text-decoration-color: currentColor;
 }
 .guides {
   display: flex;
@@ -145,7 +145,7 @@
 }
 .pack button:hover,
 .notes a:hover {
-  background: #fff6cc;
+  background: #f4f4f2;
 }
 .guides span {
   margin-left: 4px;
@@ -165,7 +165,7 @@
 .brand {
   font-size: 14px;
   display: inline-block;
-  background: var(--lemon);
+  background: var(--paper);
   padding: 5px 10px;
   border: 2px solid;
   border-radius: 6px;
@@ -204,7 +204,7 @@
   left: 35%;
   width: 30%;
   height: 34px;
-  background: #ffe46ceb;
+  background: #e8e8e5ed;
   transform: rotate(-8deg);
   clip-path: polygon(
     0 0,
@@ -238,7 +238,7 @@
   margin: 22px 0 12px;
 }
 .manual {
-  background: var(--lemon);
+  background: var(--paper);
   color: var(--ink);
 }
 .buttons button {
@@ -249,7 +249,7 @@
   font-size: 14px;
 }
 .buttons [aria-pressed='true'] {
-  background: var(--lemon);
+  background: var(--paper);
   border-color: var(--ink);
 }
 .notes {
@@ -275,11 +275,10 @@
 .export {
   width: 100%;
 }
-.offer,
 .export {
   border: 2px solid;
   border-radius: 16px;
-  background: #fff9e6;
+  background: #fafaf9;
   padding: 18px;
 }
 .offer h3,
@@ -293,10 +292,46 @@
   font-size: 14px;
   line-height: 1.55;
 }
+
+.offer {
+  text-align: center;
+}
+.offer h3 {
+  font-size: clamp(22px, 2.1vw, 28px);
+  letter-spacing: -0.036em;
+}
 .offer button {
   width: 100%;
-  margin: 16px 0 5px;
+  min-height: 54px;
+  margin: 14px 0 4px;
+  font-size: 18px;
+  font-weight: 700;
 }
+.offer button span {
+  transition: transform 0.18s;
+}
+.offer button:hover span {
+  transform: translateX(3px);
+}
+.offer details {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #636360;
+}
+.offer summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.offer summary::marker {
+  content: '';
+}
+.offer details small {
+  text-align: left;
+  padding: 6px 10px;
+  background: #f5f5f3;
+}
+
 .offers button:disabled {
   cursor: wait;
   opacity: 0.6;
@@ -406,8 +441,113 @@
   .hero p {
     font-size: 16px;
   }
-  .offer,
   .export {
     padding: 14px;
+  }
+}
+.sizes,
+.sampleSwitch {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(10px, 2vw, 30px);
+}
+.sizes > div {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: center;
+  font-size: 13px;
+  gap: 10px;
+}
+.sizes img,
+.sampleSwitch button {
+  border-radius: 50%;
+}
+.sizes img {
+  box-shadow: inset 0 0 0 1px #191917;
+}
+.sizes > div > span:first-child {
+  border-radius: 50%;
+  outline: 1px solid #151514;
+}
+.sampleSwitch {
+  margin-top: 32px;
+  padding-top: 19px;
+  border-top: 1px dashed #bdbdb6;
+  gap: 14px;
+}
+.sampleSwitch button {
+  display: flex;
+  border: 2px solid #dededc;
+  padding: 2px;
+  overflow: hidden;
+}
+.sampleSwitch button[aria-pressed='true'] {
+  border-color: #171715;
+  box-shadow: 2px 2px #171715;
+}
+.promptList {
+  margin: 32px auto 30px;
+  border-top: 2px dashed #dedbd4;
+  padding-top: 30px;
+}
+.promptList h2 {
+  font-size: 25px;
+  line-height: 1.25;
+}
+.promptList > div {
+  display: grid;
+  grid-template-columns: 85px 1fr auto;
+  align-items: center;
+  gap: 22px;
+  margin: 14px auto;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+.promptList p {
+  max-width: 620px;
+  line-height: 1.45;
+  font-size: 16px;
+  color: #474743;
+}
+.promptList a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .promptList > div {
+    grid-template-columns: 68px 1fr;
+    gap: 12px;
+  }
+  .promptList a {
+    grid-column: 2;
+  }
+  .sizes {
+    gap: 9px;
+  }
+  .sizes > div {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+.art.profile {
+  transform: none;
+}
+@media (max-width: 375px) {
+  .offer button {
+    padding-inline: 8px;
+    font-size: 16px;
+    gap: 6px;
+    text-wrap: balance;
+  }
+  .art.profile {
+    margin-inline: 0;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 310px) {
+  .sizes {
+    flex-wrap: wrap;
   }
 }

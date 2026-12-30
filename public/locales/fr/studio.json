@@ -2,6 +2,7 @@
   "home": "Votre photo en avatar Notion",
   "preview": "Vérifiez l’aperçu. La photo sera envoyée à la génération.",
   "upload": "Choisir une photo",
+  "textHandoffError": "Impossible de conserver la description dans cet onglet. Copiez-la avant de vous connecter.",
   "handoffError": "Impossible de garder la photo dans cet onglet. Sélectionnez-la à nouveau dans le générateur.",
   "guides": "Guides des avatars",
   "manual": "Ouvrir l’éditeur gratuit",
@@ -39,5 +40,33 @@
     "sub": "Comment rendre un petit avatar reconnaissable ?",
     "tip": "Choisissez une photo bien éclairée où l’on voit clairement un seul visage. Pour une description, précisez un ou deux traits distinctifs, comme la coiffure, les lunettes ou un chapeau."
   },
-  "saveOriginal": "Télécharger l’original"
+  "saveOriginal": "Télécharger l’original",
+  "choose": "Choisissez votre avatar",
+  "version": "Version {{name}}",
+  "unlockChoice": "Débloquer {{name}} · 1,99 $US",
+  "once": "Paiement unique pour cette image, sans abonnement.",
+  "retention": "Quelle est la durée de conservation ?",
+  "rate": "Cet avatar vous plaît ?",
+  "up": "J’aime",
+  "down": "Je n’aime pas",
+  "thanks": "Merci pour votre avis",
+  "compare": "Comparer à la photo",
+  "showAvatar": "Voir l’avatar",
+  "freeDraw": "1 essai gratuit · Jusqu’à 2 aperçus",
+  "freeFaq": "Connectez-vous pour générer jusqu’à deux aperçus avec filigrane une fois par jour. Téléchargez les aperçus gratuitement ou achetez votre image préférée à l’unité.",
+  "reason": {
+    "likeness": "Ressemblance",
+    "style": "Style",
+    "details": "Détails",
+    "other": "Autre"
+  },
+  "profile": {
+    "short": "Photo de profil",
+    "heading": "Créer une photo de profil Notion",
+    "body": "Créez votre portrait en noir et blanc à partir d’une photo ou à la main. Changez d’exemple pour vérifier si les lunettes et la coiffure restent visibles dans un petit cercle.",
+    "sub": "Comment reconnaître mon portrait à 32 px ?",
+    "tip": "Utilisez un cadrage carré et laissez de la marge autour des cheveux. Accentuez un détail, comme des lunettes rondes. Vérifiez le plus petit cercle avant d’importer le PNG dans les paramètres de Notion."
+  },
+  "trySample": "Changer d’exemple",
+  "saveOther": "Pour garder l’autre aperçu, téléchargez-le avant de payer."
 }

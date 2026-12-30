@@ -1,0 +1,269 @@
+.result {
+  width: 100%;
+  color: #191917;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px 5%;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.result button,
+.result summary {
+  touch-action: manipulation;
+}
+.result button:focus-visible,
+.result summary:focus-visible,
+.frame [role='slider']:focus-visible {
+  outline: 3px solid #356a92;
+  outline-offset: 3px;
+}
+.viewer,
+.actions {
+  min-width: 0;
+  text-align: center;
+}
+.frame {
+  width: min(100%, 365px);
+  margin: auto;
+  aspect-ratio: 1;
+  background: #fff;
+}
+.portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: reveal 0.28s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.32;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.compare,
+.rating,
+.preview,
+.save,
+.reasons,
+.foot,
+.foot div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.compare {
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 14px;
+  margin: 8px auto 0;
+  background: #f4f4f2;
+}
+.compare:hover,
+.rating button:not(:disabled):hover,
+.reasons button:hover {
+  background: #e9e9e6;
+}
+.compare[aria-pressed='true'],
+.rating button[aria-pressed='true'],
+.reasons button[aria-pressed='true'] {
+  background: #1d1d1b;
+  color: white;
+}
+.rating {
+  flex-wrap: nowrap;
+  margin-top: 12px;
+  gap: 6px;
+  font-size: 14px;
+}
+.rating span {
+  text-wrap: balance;
+  margin-right: 6px;
+}
+.rating button,
+.reasons button {
+  border: 1.5px solid #dededb;
+  border-radius: 100px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.rating button {
+  flex-shrink: 0;
+  width: 40px;
+}
+.reasons {
+  gap: 6px;
+  margin-top: 9px;
+}
+.reasons button {
+  padding: 5px 10px;
+  min-height: 34px;
+}
+.selector h2 {
+  font-size: clamp(21px, 2vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.choices {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 17px 0 19px;
+}
+.choices button {
+  position: relative;
+  border: 2px solid #dddeda;
+  background: white;
+  border-radius: 17px;
+  width: min(42%, 129px);
+  aspect-ratio: 1;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.choices img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.choices button[aria-pressed='true'] {
+  border-color: #151514;
+  box-shadow: 3px 3px #151514;
+}
+.choices button:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: #151514;
+}
+.choices span,
+.choices b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  background: white;
+  color: #151514;
+  border-radius: 100px;
+  width: 24px;
+  height: 24px;
+  top: 4px;
+  left: 4px;
+}
+.choices b {
+  top: -7px;
+  right: -7px;
+  left: auto;
+  background: #151514;
+  color: white;
+  box-shadow: 0 0 0 2px white;
+}
+.preview,
+.save {
+  min-height: 46px;
+  width: 100%;
+  padding: 9px;
+  margin: 14px 0 0;
+  border-radius: 12px;
+  border: 1.5px solid #cdcfc9;
+  font-size: 15px;
+}
+.preview:hover {
+  background: #f5f5f3;
+  border-color: #171715;
+}
+.save {
+  background: #171715;
+  color: white;
+}
+.hint,
+.more,
+.foot {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #53534f;
+}
+.more {
+  margin: 14px 0 0;
+}
+.more summary {
+  cursor: pointer;
+  padding: 6px;
+}
+.more p {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.more button,
+.foot button {
+  color: #151514;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 0;
+}
+.foot,
+.team {
+  grid-column: 1/-1;
+}
+.foot {
+  border-top: 1px dashed #d5d6cf;
+  padding-top: 14px;
+  justify-content: space-between;
+}
+.foot > button {
+  margin-left: auto;
+}
+.team {
+  margin-top: -20px;
+}
+@media (max-width: 767px) {
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+  .frame {
+    width: min(84%, 284px);
+  }
+  .compare {
+    margin: 6px auto 0;
+    font-size: 13px;
+  }
+  .rating {
+    margin-top: 7px;
+  }
+  .choices {
+    margin: 12px auto 15px;
+    gap: 14px;
+  }
+  .choices button {
+    width: min(37%, 102px);
+  }
+  .selector h2 {
+    font-size: 20px;
+  }
+  .foot {
+    justify-content: center;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .foot > button {
+    margin-left: 0;
+  }
+  .team {
+    margin-top: -17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait {
+    animation: none;
+  }
+  .choices button {
+    transition: none;
+  }
+}

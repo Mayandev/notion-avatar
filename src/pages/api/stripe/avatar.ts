@@ -41,12 +41,15 @@ export default async function handler(
         return res.status(400).end();
       }
       id = decoded.id;
-      const { error } = await db
-        .from('avatar_unlocks')
-        .upsert(
-          { id, image: decoded.image, user_id: user.id },
-          { onConflict: 'id', ignoreDuplicates: true },
-        );
+      const { error } = await db.from('avatar_unlocks').upsert(
+        {
+          id,
+          image: decoded.image,
+          user_id: user.id,
+          ...(decoded.secondOf ? { second_of: decoded.secondOf } : {}),
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      );
       if (error) throw error;
     }
     if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id))

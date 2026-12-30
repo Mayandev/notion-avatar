@@ -2,6 +2,7 @@
   "home": "Turn a photo into a Notion avatar",
   "preview": "Preview first. Your photo uploads only when you generate.",
   "upload": "Choose photo",
+  "textHandoffError": "Couldn’t save your description in this tab. Copy it before signing in.",
   "handoffError": "Couldn’t keep the photo in this tab. Select it again in the generator.",
   "guides": "Avatar guides",
   "manual": "Open free editor",
@@ -39,5 +40,33 @@
     "sub": "How can I make a small avatar easy to recognize?",
     "tip": "Choose a well-lit solo photo with a clear view of the face. For a text prompt, mention one or two distinctive features, such as a hairstyle, glasses or a hat."
   },
-  "saveOriginal": "Download original"
+  "saveOriginal": "Download original",
+  "choose": "Pick your favorite",
+  "version": "Version {{name}}",
+  "unlockChoice": "Unlock {{name}} · US$1.99",
+  "once": "One payment for this image. No subscription.",
+  "retention": "How long is it saved?",
+  "rate": "Like this avatar?",
+  "up": "I like it",
+  "down": "Needs work",
+  "thanks": "Thanks for the feedback",
+  "compare": "Compare with photo",
+  "showAvatar": "Show avatar",
+  "freeDraw": "1 free turn · Up to 2 previews",
+  "freeFaq": "Sign in for one free turn per day with up to two watermarked previews. Unlock your favorite separately or download the preview for free.",
+  "reason": {
+    "likeness": "Likeness",
+    "style": "Style",
+    "details": "Details",
+    "other": "Other"
+  },
+  "profile": {
+    "short": "Profile picture maker",
+    "heading": "Notion Profile Picture Maker",
+    "body": "Make a black-and-white Notion PFP from a photo or draw one by hand. Check how the lines and glasses look in a small circular crop.",
+    "sub": "How do I keep my profile picture clear at 32 px?",
+    "tip": "Start with a square portrait. Leave space around the hair and keep one distinctive feature, like round glasses. Check the smallest circle before uploading your PNG in Notion settings."
+  },
+  "trySample": "Try a different portrait",
+  "saveOther": "Want the other preview too? Download it before checkout."
 }

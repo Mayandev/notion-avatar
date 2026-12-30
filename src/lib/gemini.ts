@@ -1,6 +1,13 @@
 import sharp from 'sharp';
 import { GoogleGenAI } from '@google/genai';
 import { AIGenerationMode } from '@/types/ai';
+import {
+  legacy,
+  lite,
+  flash,
+  AvatarModel,
+  GenerationInfo,
+} from './avatar-models';
 
 // Mock Notion Avatar (Simple SVG)
 const MOCK_AVATAR_SVG = `<svg viewBox="0 0 1080 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -72,20 +79,21 @@ export async function avatarPng(data: string) {
   return `data:image/png;base64,${png.toString('base64')}`;
 }
 
-const legacy = 'gemini-2.5-flash-image';
-const lite = 'gemini-3.1-flash-lite-image';
-const flash = 'gemini-3.1-flash-image';
+type AvatarOutput = { image: string; generation?: GenerationInfo };
 
 export async function generateAvatar(
   mode: AIGenerationMode,
   input: string,
   tier: 'free' | 'paid' | 'team',
-): Promise<string> {
+  deadline?: number,
+): Promise<AvatarOutput> {
   if (
     process.env.NODE_ENV !== 'production' &&
     (process.env.USE_MOCK_AI === 'true' || !process.env.GEMINI_API_KEY)
   )
-    return avatarPng(Buffer.from(MOCK_AVATAR_SVG).toString('base64'));
+    return {
+      image: await avatarPng(Buffer.from(MOCK_AVATAR_SVG).toString('base64')),
+    };
   if (!process.env.GEMINI_API_KEY)
     throw new Error('Missing Gemini configuration');
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -107,19 +115,24 @@ export async function generateAvatar(
   const primary = tier === 'team' ? flash : lite;
 
   const started = Date.now();
-  async function request(model: string): Promise<string> {
+  async function request(model: AvatarModel): Promise<AvatarOutput> {
     const labels = {
       model,
       tier,
       mode,
       fallback: !legacyOnly && model !== primary,
     };
+    // A fallback shares the original request's time budget.
+    const timeout = deadline && deadline - Date.now();
+    if (timeout !== undefined && timeout <= 0)
+      throw new Error('Generation deadline reached');
     let result;
     try {
       result = await client.models.generateContent({
         model,
         contents: [{ role: 'user', parts }],
         config: {
+          ...(timeout ? { httpOptions: { timeout } } : {}),
           responseModalities: ['IMAGE'],
           imageConfig: {
             aspectRatio: '1:1',
@@ -147,14 +160,20 @@ export async function generateAvatar(
     )?.inlineData?.data;
     if (!image) throw new Error('No final image returned');
     const png = await avatarPng(image);
+    const generation = {
+      mode,
+      model,
+      fallback: labels.fallback,
+      elapsedMs: Date.now() - started,
+    };
     // eslint-disable-next-line no-console
     console.info('avatar_model_success', {
-      ...labels,
-      elapsedMs: Date.now() - started,
+      ...generation,
+      tier,
       inputTokens: result.usageMetadata?.promptTokenCount,
       outputTokens: result.usageMetadata?.candidatesTokenCount,
     });
-    return png;
+    return { image: png, generation };
   }
   return request(legacyOnly ? legacy : primary);
 }

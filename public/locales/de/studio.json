@@ -2,6 +2,7 @@
   "home": "Dein Foto als Notion-Avatar",
   "preview": "Erst die Vorschau. Dein Foto wird erst beim Erstellen hochgeladen.",
   "upload": "Foto wählen",
+  "textHandoffError": "Die Beschreibung konnte in diesem Tab nicht gespeichert werden. Kopiere sie vor der Anmeldung.",
   "handoffError": "Das Foto konnte nicht gespeichert werden. Wähle es im Generator erneut aus.",
   "guides": "Avatar-Anleitungen",
   "manual": "Gratis-Editor öffnen",
@@ -39,5 +40,33 @@
     "sub": "Wie bleibt mein Avatar auch in klein erkennbar?",
     "tip": "Wähle ein gleichmäßig beleuchtetes Einzelporträt mit gut sichtbarem Gesicht. Nenne im Text ein oder zwei markante Merkmale wie Frisur, Brille oder Hut."
   },
-  "saveOriginal": "Original laden"
+  "saveOriginal": "Original laden",
+  "choose": "Wähle deinen Favoriten",
+  "version": "Variante {{name}}",
+  "unlockChoice": "{{name}} freischalten · 1,99 US$",
+  "once": "Einmalzahlung für das gewählte Bild. Kein Abo.",
+  "retention": "Wie lange wird das Bild gespeichert?",
+  "rate": "Gefällt dir dieser Avatar?",
+  "up": "Gefällt mir",
+  "down": "Gefällt mir nicht",
+  "thanks": "Danke für dein Feedback",
+  "compare": "Mit Foto vergleichen",
+  "showAvatar": "Avatar anzeigen",
+  "freeDraw": "1 Gratisversuch · Bis zu 2 Vorschauen",
+  "freeFaq": "Nach der Anmeldung kannst du täglich einmal bis zu zwei Vorschauen mit Wasserzeichen erstellen. Lade die Vorschau kostenlos herunter oder kaufe dein Lieblingsbild einzeln.",
+  "reason": {
+    "likeness": "Ähnlichkeit",
+    "style": "Zeichenstil",
+    "details": "Details",
+    "other": "Sonstiges"
+  },
+  "profile": {
+    "short": "Profilbild erstellen",
+    "heading": "Notion-Profilbild erstellen",
+    "body": "Gestalte ein Schwarz-Weiß-Porträt mit einem Foto oder von Hand. Wechsle das Beispiel und prüfe, wie gut Brille und Frisur im kleinen Kreis erkennbar sind.",
+    "sub": "Wie bleibt mein Profilbild bei 32 px erkennbar?",
+    "tip": "Wähle einen quadratischen Ausschnitt mit Platz über den Haaren. Betone ein Merkmal wie eine runde Brille. Prüfe den kleinsten Kreis und lade die PNG-Datei in den Notion-Einstellungen hoch."
+  },
+  "trySample": "Anderes Beispiel wählen",
+  "saveOther": "Lade die andere Vorschau vor dem Bezahlen herunter, wenn du sie behalten möchtest."
 }

@@ -50,5 +50,9 @@
   "transparent": "Fondos transparentes en el ZIP",
   "testMode": "Prueba gratuita · Sin cargos. Prueba otro grupo tras desbloquear.",
   "testUnlock": "Desbloquear los {{n}} gratis",
-  "testDone": "Prueba completada · Descarga durante 30 días"
+  "testDone": "Prueba completada · Descarga durante 30 días",
+  "caseHeading": "Tres fotos, un retrato de equipo",
+  "caseNote": "Gemini dibujó por separado estos tres retratos a partir de fotos de muestra públicas. Usamos los mismos círculos que en la descarga del equipo. Alterna entre fotos y avatares para compararlos.",
+  "casePhotos": "Fotos",
+  "caseAvatars": "Avatares con IA"
 }

@@ -1,4 +1,12 @@
-import { entryOf, readDraft, clearDraft, saveDraft, Entry } from '@/lib/studio';
+import { avatarSource, avatarTags } from '@/lib/avatar-models';
+import {
+  entryOf,
+  readDraft,
+  clearDraft,
+  saveDraft,
+  saveTextDraft,
+  Entry,
+} from '@/lib/studio';
 import {
   begin,
   pending,
@@ -72,8 +80,13 @@ export default function AIGeneratorPage({
   const [mode, setMode] = useState<AIGenerationMode>('photo2avatar');
   const [inputImage, setInputImage] = useState<string>('');
   const [inputText, setInputText] = useState<string>('');
-  const [generatedResult, setGeneratedResult] = useState<AIGenerationResult>();
-  const clearResults = () => setGeneratedResult(undefined);
+  const [results, setResults] = useState<AIGenerationResult[]>([]);
+  const [selected, setSelected] = useState(0);
+  const generatedResult = results[selected];
+  const clearResults = () => {
+    setResults([]);
+    setSelected(0);
+  };
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
@@ -93,23 +106,34 @@ export default function AIGeneratorPage({
         ? saved
         : undefined;
     setEntry(draft?.source || source);
+    const preset = query.get('preset');
+    if (!draft && source === 'style' && preset && /^[123]$/.test(preset)) {
+      setMode('text2avatar');
+      setInputText((current) => current || t(`ai.examples.prompt${preset}`));
+    }
     if (draft) {
-      setInputImage(draft.photo);
-      setMode('photo2avatar');
+      setMode(draft.mode);
+      if (draft.mode === 'photo2avatar') setInputImage(draft.photo);
+      else setInputText(draft.description);
       event({
-        action: 'photo_preview_loaded',
+        action:
+          draft.mode === 'photo2avatar'
+            ? 'photo_preview_loaded'
+            : 'text_draft_loaded',
         params: { entry: draft.source, language: router.locale },
       });
       if (user?.id) clearDraft();
       document.getElementById('ai-generator')?.scrollIntoView();
+      if (user?.id) return undefined;
+      // Recheck expiry so an older timer cannot erase a newer login draft.
       const timer = setTimeout(
-        clearDraft,
+        readDraft,
         Math.max(0, draft.expires - Date.now()),
       );
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [router.isReady, router.locale, isAuthLoading, user?.id]);
+  }, [router.isReady, router.locale, isAuthLoading, user?.id, t]);
 
   // SPA navigation away discards unused drafts. OAuth leaves the document entirely.
   useEffect(() => {
@@ -148,14 +172,19 @@ export default function AIGeneratorPage({
       .then((data) => {
         if (!active) return;
         const checkout = pending();
-        if (checkout?.product === 'avatar' && checkout.reference === order)
-          setEntry(entryOf(checkout.entry));
-        setGeneratedResult({ image: data.image, isPaid: data.paid, order });
+        const matching =
+          checkout?.product === 'avatar' && checkout.reference === order
+            ? checkout
+            : undefined;
+        if (matching) setEntry(entryOf(matching.entry));
+        const source = avatarSource(matching?.source);
+        setSelected(0);
+        setResults([{ image: data.image, isPaid: data.paid, order, source }]);
         if (data.paid) {
           if (query.has('unlock')) purchase('avatar', order, 199);
           event({
             action: 'avatar_unlock_verified',
-            params: { source: 'return' },
+            params: { source: 'return', ...avatarTags(source) },
           });
         } else if (query.has('unlock'))
           toast.error(t('ai.downloadUpgrade.pending'));
@@ -172,10 +201,12 @@ export default function AIGeneratorPage({
     };
   }, [user?.id, isAuthLoading, t, readOrder]);
 
+  const resultTags = { entry, ...avatarTags(generatedResult?.source) };
+
   const buyOriginal = async () => {
     if (!generatedResult || buying) return;
     setBuying(true);
-    event({ action: 'avatar_unlock_click', params: { entry } });
+    event({ action: 'avatar_unlock_click', params: resultTags });
     try {
       const data = await readOrder({
         offer: generatedResult.offer,
@@ -183,18 +214,23 @@ export default function AIGeneratorPage({
         checkout: true,
       });
       if (data.paid) {
-        setGeneratedResult((current) =>
-          current === generatedResult
-            ? { image: data.image, isPaid: true }
-            : current,
+        setResults((current) =>
+          current.map((item) =>
+            item === generatedResult
+              ? { image: data.image, isPaid: true, source: item.source }
+              : item,
+          ),
         );
         setIsDownloadPromptOpen(false);
       } else if (data.url) {
-        begin('avatar', data.order, entry, 1.99);
+        begin('avatar', data.order, entry, 1.99, generatedResult.source);
         window.location.assign(data.url);
       } else throw new Error('Checkout unavailable');
     } catch {
-      event({ action: 'checkout_error', params: { item_name: 'avatar' } });
+      event({
+        action: 'checkout_error',
+        params: { item_name: 'avatar', ...resultTags },
+      });
       toast.error(t('pricing.upgradeModal.checkoutError'));
     } finally {
       setBuying(false);
@@ -204,13 +240,18 @@ export default function AIGeneratorPage({
   const buyCredits = async () => {
     if (buying) return;
     setBuying(true);
-    event({ action: 'avatar_credits_click', params: { entry } });
+    event({ action: 'avatar_credits_click', params: resultTags });
     try {
-      await startPlan('credits', router.locale || 'en', entry);
+      await startPlan(
+        'credits',
+        router.locale || 'en',
+        entry,
+        generatedResult?.source,
+      );
     } catch {
       event({
         action: 'checkout_error',
-        params: { item_name: 'credits', entry },
+        params: { item_name: 'credits', ...resultTags },
       });
       toast.error(t('pricing.upgradeModal.checkoutError'));
       setBuying(false);
@@ -245,23 +286,35 @@ export default function AIGeneratorPage({
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // OAuth redirects and email login reload the page. Restore input only,
+  // never automatically submit a generation or spend a credit on return.
+  const openLogin = () => {
+    clearDraft();
+    try {
+      if (mode === 'photo2avatar' && inputImage) saveDraft(inputImage, entry);
+      if (mode === 'text2avatar' && inputText.trim())
+        saveTextDraft(inputText, entry);
+    } catch {
+      toast.error(
+        t(
+          mode === 'photo2avatar'
+            ? 'studio:handoffError'
+            : 'studio:textHandoffError',
+        ),
+      );
+    }
+    setIsAuthModalOpen(true);
+  };
+
   const handleGenerate = async () => {
     if (isGenerating) return;
     event({
       action: 'avatar_generate_click',
       params: { entry, mode },
     });
-    // Preserve the preview across a full-page OAuth return in this tab.
     if (!user) {
-      if (mode === 'photo2avatar' && inputImage) {
-        try {
-          saveDraft(inputImage, entry);
-        } catch {
-          toast.error(t('studio:handoffError'));
-        }
-      }
-      event({ action: 'avatar_login_required', params: { entry } });
-      setIsAuthModalOpen(true);
+      event({ action: 'avatar_login_required', params: { entry, mode } });
+      openLogin();
       return;
     }
 
@@ -284,12 +337,14 @@ export default function AIGeneratorPage({
     setIsGenerating(true);
     scrollToGenerator();
 
+    const requestedAt = Date.now();
     try {
       const response = await fetch('/api/ai/generate-avatar', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Idempotency-Key': crypto.randomUUID(),
+          'X-Avatar-Choices': '2',
         },
         body: JSON.stringify({
           mode,
@@ -298,17 +353,9 @@ export default function AIGeneratorPage({
         }),
       });
 
-      const data: AIGenerateResponse = await response.json();
-
       if (response.status === 401) {
-        if (mode === 'photo2avatar' && inputImage) {
-          try {
-            saveDraft(inputImage, entry);
-          } catch {
-            toast.error(t('studio:handoffError'));
-          }
-        }
-        setIsAuthModalOpen(true);
+        event({ action: 'avatar_login_required', params: { entry, mode } });
+        openLogin();
         return;
       }
 
@@ -317,17 +364,56 @@ export default function AIGeneratorPage({
         return;
       }
 
+      const data: AIGenerateResponse = await response.json();
       if (data.success && data.image) {
-        setGeneratedResult({
-          image: data.image,
-          offer: data.offer,
-          isPaid: data.isPaid === true,
-        });
+        const other =
+          data.isPaid === false && data.alternative?.image
+            ? data.alternative
+            : undefined;
+        const source = avatarSource(
+          data.generation && {
+            ...data.generation,
+            variant: other ? 'A' : undefined,
+          },
+        );
+        const options: AIGenerationResult[] = [
+          {
+            source,
+            image: data.image,
+            offer: data.offer,
+            isPaid: data.isPaid === true,
+          },
+        ];
+        if (other)
+          options.push({
+            image: other.image,
+            offer: other.offer,
+            isPaid: false,
+            source: avatarSource(
+              other.generation && { ...other.generation, variant: 'B' },
+            ),
+          });
+        setSelected(0);
+        setResults(options);
         event({
           action: 'avatar_generated',
-          params: { entry, mode, paid: !!data.isPaid },
+          params: {
+            entry,
+            mode,
+            paid: !!data.isPaid,
+            ...avatarTags(source),
+            generation_ms: data.generation?.elapsedMs,
+            choice_count: options.length,
+            preview_wait_ms: Date.now() - requestedAt,
+          },
         });
-        await incrementUsage();
+        // A failed balance refresh must not turn a delivered preview into a failed generation.
+        await incrementUsage().catch(() => {
+          event({
+            action: 'avatar_usage_refresh_error',
+            params: { entry, mode },
+          });
+        });
       } else {
         throw new Error(data.error || 'Unknown error');
       }
@@ -352,7 +438,10 @@ export default function AIGeneratorPage({
     ) {
       event({
         action: 'avatar_offer_view',
-        params: { single: !!(generatedResult.offer || generatedResult.order) },
+        params: {
+          ...resultTags,
+          single: !!(generatedResult.offer || generatedResult.order),
+        },
       });
       setIsDownloadPromptOpen(true);
       return;
@@ -365,7 +454,7 @@ export default function AIGeneratorPage({
     event({
       action: 'avatar_download',
       params: {
-        entry,
+        ...resultTags,
         paid: !!generatedResult?.isPaid,
         edge: 'original',
         transparent: false,
@@ -380,7 +469,11 @@ export default function AIGeneratorPage({
   const isDisabled = !canGenerate && !!user;
 
   const handleApplyPrompt = (prompt: string) => {
-    if (isGenerating || recovering) return;
+    if (isGenerating || recovering || buying) return;
+    if (generatedResult && !canGenerate) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
     clearDraft();
     setMode('text2avatar');
     setInputText(prompt);
@@ -486,6 +579,22 @@ export default function AIGeneratorPage({
     if (generatedResult) {
       return (
         <GeneratedResult
+          source={generatedResult.source}
+          original={
+            !generatedResult.order && mode === 'photo2avatar'
+              ? inputImage
+              : undefined
+          }
+          choices={results.map((result) => result.image)}
+          selected={selected}
+          onChoose={(index) => {
+            if (buying || index === selected || !results[index]) return;
+            setSelected(index);
+            event({
+              action: 'avatar_choice_select',
+              params: { entry, ...avatarTags(results[index].source) },
+            });
+          }}
           entry={entry}
           busy={buying}
           onBuy={
@@ -510,7 +619,7 @@ export default function AIGeneratorPage({
     const photo = mode === 'photo2avatar';
     const ready = photo ? !!inputImage : !!inputText.trim();
     const cost = usageState.freeRemaining
-      ? 'ai.adjust.free'
+      ? 'studio:freeDraw'
       : 'ai.adjust.credit';
     return (
       <div className="w-full max-w-md mx-auto">
@@ -534,7 +643,10 @@ export default function AIGeneratorPage({
         ) : (
           <TextInput
             value={inputText}
-            onChange={setInputText}
+            onChange={(value) => {
+              clearDraft();
+              setInputText(value);
+            }}
             disabled={isDisabled}
           />
         )}
@@ -570,7 +682,7 @@ export default function AIGeneratorPage({
           ) : (
             !isAuthLoading && (
               <button
-                onClick={() => setIsAuthModalOpen(true)}
+                onClick={openLogin}
                 type="button"
                 className="mt-3 text-sm text-gray-600 underline hover:text-black"
               >
@@ -692,18 +804,19 @@ export default function AIGeneratorPage({
 
       <div className="min-h-screen flex flex-col bg-[#fffefc]">
         <ProductHuntBanner />
-        <Header />
+        <Header onLoginClick={openLogin} />
 
         <AuthModal
           isOpen={isAuthModalOpen}
           onClose={() => setIsAuthModalOpen(false)}
         />
         <UpgradeModal
+          source={generatedResult?.source}
           isOpen={isUpgradeModalOpen}
           onClose={() => setIsUpgradeModalOpen(false)}
           onLoginClick={() => {
             setIsUpgradeModalOpen(false);
-            setIsAuthModalOpen(true);
+            openLogin();
           }}
         />
         <DownloadUpgradePrompt
@@ -894,7 +1007,7 @@ export default function AIGeneratorPage({
                     {t('ai.faq.q2')}
                   </h3>
                   <p className="text-gray-700 leading-relaxed">
-                    {t('ai.faq.a2')}
+                    {t('studio:freeFaq')}
                   </p>
                 </div>
                 <div className="bg-white rounded-xl p-6 border-3 border-black">

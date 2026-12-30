@@ -1,3 +1,4 @@
+import { avatarTags, AvatarSource } from '@/lib/avatar-models';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'next-i18next';
 import { event } from '@/lib/ga';
@@ -7,9 +8,11 @@ import styles from '@/styles/Studio.module.css';
 export default function ExportPanel({
   image,
   entry,
+  source,
 }: {
   image: string;
   entry: string;
+  source?: AvatarSource;
 }) {
   const { t } = useTranslation('studio');
   const [transparent, setTransparent] = useState(true);
@@ -72,6 +75,7 @@ export default function ExportPanel({
                 event({
                   action: 'avatar_download',
                   params: {
+                    ...avatarTags(source),
                     paid: true,
                     entry,
                     edge: edge || 'original',

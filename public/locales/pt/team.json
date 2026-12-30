@@ -50,5 +50,9 @@
   "transparent": "Fundos transparentes no ZIP",
   "testMode": "Teste grátis · Sem cobrança. Teste outro grupo após desbloquear.",
   "testUnlock": "Desbloquear {{n}} pessoas grátis",
-  "testDone": "Teste concluído · Download por 30 dias"
+  "testDone": "Teste concluído · Download por 30 dias",
+  "caseHeading": "Três fotos, um retrato de equipe",
+  "caseNote": "O Gemini desenhou cada retrato a partir de uma foto pública de exemplo. Usamos o mesmo formato circular do arquivo da equipe. Alterne entre fotos e avatares para comparar.",
+  "casePhotos": "Fotos",
+  "caseAvatars": "Avatares com IA"
 }

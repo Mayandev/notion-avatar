@@ -14,7 +14,12 @@ function key() {
   if (!secret) throw new Error('Missing key');
   return createHmac('sha256', secret).update('notion-avatar:offer:v1').digest();
 }
-export function sealOffer(owner: string, id: string, image: string) {
+export function sealOffer(
+  owner: string,
+  id: string,
+  image: string,
+  secondOf?: string,
+) {
   if (
     image.length > 1700000 ||
     !/^data:image\/(png|jpeg|webp);base64,/.test(image)
@@ -23,7 +28,12 @@ export function sealOffer(owner: string, id: string, image: string) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(), nonce);
   cipher.setAAD(Buffer.from(owner));
-  const data = JSON.stringify({ id, image, expires: Date.now() + 3600000 });
+  const data = JSON.stringify({
+    id,
+    image,
+    secondOf,
+    expires: Date.now() + 3600000,
+  });
   return Buffer.concat([
     nonce,
     cipher.update(data),
@@ -43,7 +53,7 @@ export function openOffer(owner: string, token: string) {
     ]).toString(),
   );
   if (data.expires <= Date.now()) throw new Error('Expired');
-  return data as { id: string; image: string };
+  return data as { id: string; image: string; secondOf?: string };
 }
 
 export async function settleUnlock(

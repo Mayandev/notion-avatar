@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { GetStaticPropsContext } from 'next';
 import Head from 'next/head';
 import Image from 'next/legacy/image';
+import TeamCase from '@/components/Studio/TeamCase';
 import TeamStudio from '@/components/TeamStudio';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/router';
@@ -101,7 +102,10 @@ export default function TeamPage() {
       </Head>
       <Header />
       <main className={styles.main}>
-        <div className={orderId ? styles.delivery : styles.hero}>
+        <div
+          id="team-start"
+          className={orderId ? styles.delivery : styles.hero}
+        >
           <div className={styles.intro}>
             <span className={styles.badge}>{t('badge')}</span>
             <h1>{t(orderId ? 'order' : 'headline')}</h1>
@@ -117,6 +121,7 @@ export default function TeamPage() {
             {!orderId && <TeamExample />}
           </TeamStudio>
         </div>
+        {!orderId && <TeamCase />}
         <section className={styles.steps}>
           <h2>{t('how')}</h2>
           <ol>

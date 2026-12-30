@@ -2,6 +2,7 @@
   "home": "Convierte tu foto en un avatar de Notion",
   "preview": "Primero verás una vista previa. La foto solo se sube al generar.",
   "upload": "Elegir foto",
+  "textHandoffError": "No se pudo guardar la descripción en esta pestaña. Cópiala antes de iniciar sesión.",
   "handoffError": "No se pudo guardar la foto en esta pestaña. Vuelve a elegirla en el generador.",
   "guides": "Guías de avatares",
   "manual": "Abrir editor gratuito",
@@ -39,5 +40,33 @@
     "sub": "¿Cómo hago que mi avatar se reconozca en tamaño pequeño?",
     "tip": "Elige una foto individual bien iluminada donde se vea la cara con claridad. Si usas texto, menciona uno o dos rasgos distintivos, como el peinado, las gafas o un sombrero."
   },
-  "saveOriginal": "Bajar original"
+  "saveOriginal": "Bajar original",
+  "choose": "Elige tu favorito",
+  "version": "Versión {{name}}",
+  "unlockChoice": "Desbloquear {{name}} · 1,99 US$",
+  "once": "Pago único por la imagen elegida. Sin suscripción.",
+  "retention": "¿Cuánto tiempo se guarda?",
+  "rate": "¿Te gusta este avatar?",
+  "up": "Me gusta",
+  "down": "No me gusta",
+  "thanks": "Gracias por tu opinión",
+  "compare": "Comparar con la foto",
+  "showAvatar": "Ver avatar",
+  "freeDraw": "1 uso gratis · Hasta 2 vistas previas",
+  "freeFaq": "Inicia sesión para generar hasta dos vistas previas con marca de agua una vez al día. Descárgalas gratis o compra tu favorita por separado.",
+  "reason": {
+    "likeness": "Poco parecido",
+    "style": "Estilo",
+    "details": "Detalles",
+    "other": "Otro"
+  },
+  "profile": {
+    "short": "Crear foto de perfil",
+    "heading": "Creador de fotos de perfil para Notion",
+    "body": "Crea un retrato en blanco y negro con una foto o a mano. Cambia de ejemplo y comprueba si se distinguen las gafas y el peinado en un círculo pequeño.",
+    "sub": "¿Cómo lograr que se reconozca mi foto a 32 px?",
+    "tip": "Usa un encuadre cuadrado con espacio alrededor del pelo. Destaca un rasgo, como las gafas redondas. Revisa el círculo más pequeño antes de subir el PNG en los ajustes de Notion."
+  },
+  "trySample": "Cambiar de ejemplo",
+  "saveOther": "Si quieres guardar la otra vista previa, descárgala antes de pagar."
 }

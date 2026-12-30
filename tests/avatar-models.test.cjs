@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const sharp = require('sharp');
+const models = require('./team-helper.cjs').load('lib/avatar-models');
 const ts = require('typescript');
 const { sealOffer, openOffer } = require('./unlock-helper.cjs');
 const code = ts.transpileModule(fs.readFileSync('src/lib/gemini.ts', 'utf8'), {
@@ -40,7 +41,10 @@ function fixture(statuses = [], legacy = false) {
   const api = {};
   new Function('exports', 'require', 'process', code)(
     api,
-    (n) => (n === 'sharp' ? sharp : { GoogleGenAI }),
+    (n) =>
+      ({ sharp, './avatar-models': models, '@google/genai': { GoogleGenAI } }[
+        n
+      ]),
     { env: { GEMINI_API_KEY: 'fixture', AVATAR_LEGACY_ONLY: String(legacy) } },
   );
   return { ...api, calls };
@@ -71,7 +75,12 @@ test('personal and team generations fall back to 2.5 only once on unavailability
     ['text2avatar', 'paid', lite, classic],
   ]) {
     const f = fixture([503]);
-    await f.generateAvatar(mode, 'test', tier);
+    const result = await f.generateAvatar(mode, 'test', tier);
+    assert.match(result.image, /^data:image\/png;base64,/);
+    assert.equal(result.generation.model, backup);
+    assert.equal(result.generation.mode, mode);
+    assert.equal(result.generation.fallback, true);
+    assert.ok(result.generation.elapsedMs >= 0);
     assert.deepEqual(
       f.calls.map((c) => c.model),
       [primary, backup],
@@ -86,7 +95,13 @@ test('no retry on rejected inputs or in forced 2.5 mode', async () => {
   await assert.rejects(denied.generateAvatar('text2avatar', 'test', 'free'));
   assert.equal(denied.calls.length, 1);
   const forcedText = fixture([], true);
-  await forcedText.generateAvatar('text2avatar', 'test', 'paid');
+  const forcedResult = await forcedText.generateAvatar(
+    'text2avatar',
+    'test',
+    'paid',
+  );
+  assert.equal(forcedResult.generation.fallback, false);
+  assert.equal(forcedResult.generation.model, models.legacy);
   assert.equal(forcedText.calls[0].model, 'gemini-2.5-flash-image');
   const forced = fixture([503], true);
   await assert.rejects(forced.generateAvatar('photo2avatar', 'test', 'team'));
@@ -114,8 +129,19 @@ test('original personal prompts keep the same fixed instructions across tiers', 
   const f = fixture();
   const text = '女生戴着圆框眼镜，别着星星发夹。';
   for (const tier of ['free', 'paid']) {
-    await f.generateAvatar('text2avatar', text, tier);
-    await f.generateAvatar('photo2avatar', 'data:image/jpeg;base64,YWJj', tier);
+    for (const [mode, input] of [
+      ['text2avatar', text],
+      ['photo2avatar', 'data:image/jpeg;base64,YWJj'],
+    ]) {
+      const { generation } = await f.generateAvatar(mode, input, tier);
+      assert.deepEqual(generation, {
+        mode,
+        model: models.lite,
+        fallback: false,
+        elapsedMs: generation.elapsedMs,
+      });
+      assert.ok(Number.isInteger(generation.elapsedMs));
+    }
   }
   const parts = f.calls.map((c) => c.contents[0].parts);
   assert.deepEqual(parts[0], parts[2]);
@@ -144,4 +170,16 @@ test('team portraits keep their own group style and model', async () => {
     f.calls[0].contents[0].parts[0].text,
     /A friendly studio teammate/,
   );
+});
+
+test('both attempts in a preview share a deadline, with no call after expiry', async () => {
+  const { generateAvatar, calls } = fixture([503]);
+  await generateAvatar('text2avatar', 'test', 'free', Date.now() + 45000);
+  assert.equal(calls.length, 2);
+  const times = calls.map((call) => call.config.httpOptions.timeout);
+  assert.ok(times[0] <= 45000 && times[1] <= times[0] && times[1] > 0);
+  await assert.rejects(
+    generateAvatar('text2avatar', 'test', 'free', Date.now() - 1),
+  );
+  assert.equal(calls.length, 2);
 });

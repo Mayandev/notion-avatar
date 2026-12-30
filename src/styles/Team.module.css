@@ -542,3 +542,100 @@
     transform: scale(0.96);
   }
 }
+.caseStudy {
+  margin-top: 60px;
+  border-top: 2px dashed #dfded8;
+  padding: 42px 0 0;
+  text-align: center;
+}
+.caseHead h2 {
+  font-size: clamp(27px, 3vw, 40px);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.caseHead p {
+  max-width: 650px;
+  margin: 14px auto;
+  color: #52524f;
+  line-height: 1.65;
+  font-size: 16px;
+}
+.caseLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr);
+  gap: 28px;
+  align-items: center;
+  margin: 32px auto;
+}
+.caseLayout > svg {
+  margin: 46px auto 0;
+}
+.caseLayout figcaption,
+.caseSwitch {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 24px;
+  font-size: 15px;
+}
+.caseMembers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.caseMembers figure {
+  border-radius: 50%;
+  border: 2px solid;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: white;
+}
+/* Match the crop of the hooded sample to the automatic group crop. */
+.hoodPortrait {
+  transform-origin: center bottom;
+  transform: scale(1.38);
+}
+.caseSwitch {
+  border-radius: 30px;
+  background: #eeefeb;
+  padding: 4px;
+}
+.caseSwitch button {
+  padding: 8px 15px;
+  border-radius: 25px;
+  line-height: 1.35;
+}
+.caseSwitch [aria-pressed='true'] {
+  background: #171715;
+  color: white;
+}
+.caseLink {
+  display: inline-block;
+  border-bottom: 2px solid;
+  padding: 8px 0;
+  line-height: 1.25;
+}
+@media (max-width: 760px) {
+  .caseLayout {
+    max-width: 445px;
+    grid-template-columns: 100%;
+    gap: 14px;
+    margin: 22px auto 12px;
+  }
+  .caseSwitch {
+    margin-bottom: 18px;
+  }
+  .caseLayout > svg {
+    margin: 7px auto 0;
+    transform: rotate(90deg);
+    width: 40px;
+  }
+  .caseLayout figcaption {
+    margin-bottom: 4px;
+  }
+  .caseStudy {
+    margin-top: 35px;
+    padding-top: 32px;
+  }
+}

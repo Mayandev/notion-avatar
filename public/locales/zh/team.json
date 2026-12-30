@@ -50,5 +50,9 @@
   "transparent": "ZIP 中使用透明背景",
   "testMode": "免费测试 · 不扣款，解锁后可继续测试下一组。",
   "testUnlock": "免费解锁 {{n}} 人全套",
-  "testDone": "测试完成 · 30 天内可下载"
+  "testDone": "测试完成 · 30 天内可下载",
+  "caseHeading": "三张照片，一张团队合照",
+  "caseNote": "这三张公开样照由 Gemini 分别绘制，再用团队版的圆形排版合成。切换原照和头像，看看每个人保留了哪些特征。",
+  "casePhotos": "原照",
+  "caseAvatars": "AI 头像"
 }

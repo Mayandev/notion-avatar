@@ -1,3 +1,4 @@
+import { avatarSource, avatarTags, AvatarSource } from './avatar-models';
 import { event } from './ga';
 import { entryOf } from './studio';
 
@@ -7,6 +8,7 @@ type Pending = {
   product: Product;
   reference: string;
   transaction: string;
+  source?: AvatarSource;
   entry: string;
 };
 
@@ -16,6 +18,7 @@ export function begin(
   reference: string,
   entry: string,
   value?: number,
+  source?: AvatarSource,
 ) {
   try {
     sessionStorage.setItem(
@@ -25,6 +28,7 @@ export function begin(
         reference,
         entry,
         transaction: crypto.randomUUID(),
+        source: avatarSource(source),
       }),
     );
   } catch {
@@ -33,6 +37,7 @@ export function begin(
   event({
     action: 'begin_checkout',
     params: {
+      ...avatarTags(source),
       item_name: product,
       entry,
       currency: 'USD',
@@ -71,6 +76,7 @@ export function purchase(
   event({
     action: 'purchase',
     params: {
+      ...avatarTags(row.source),
       transaction_id: row.transaction,
       currency: currency.toUpperCase(),
       value,
@@ -83,6 +89,7 @@ export async function startPlan(
   priceType: string,
   locale: string,
   entry: string,
+  source?: AvatarSource,
 ) {
   if (
     priceType !== 'credits' &&
@@ -103,6 +110,7 @@ export async function startPlan(
     data.sessionId,
     entry,
     priceType === 'credits' ? 4.99 : undefined,
+    source,
   );
   window.location.assign(data.url);
 }

@@ -5,7 +5,7 @@ const asPng = (buffer: Buffer) =>
   `data:image/png;base64,${buffer.toString('base64')}`;
 
 export async function teamMember(photo: string) {
-  const image = await generateAvatar('photo2avatar', photo, 'team');
+  const { image } = await generateAvatar('photo2avatar', photo, 'team');
   return { image, fallback: false };
 }
 

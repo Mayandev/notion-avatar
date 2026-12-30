@@ -199,13 +199,16 @@ const PrivacyPolicy: NextPage = () => {
               <strong className="text-black">
                 Transient Processing Only:
               </strong>{' '}
-              When you select a photo on the homepage or a guide, or sign in to
-              generate, a resized copy stays temporarily in this tab’s session
-              storage so you can continue after navigation. We discard the draft
-              on authenticated import or generation and ignore drafts older than
-              20 minutes. Your original photo is sent to the AI model (Google
-              Gemini) as input for that single request. We do not persist it to
-              any database, file system, object storage, or backup.
+              When you choose a photo on the homepage or a guide, we temporarily
+              save a resized copy in this tab’s session storage. Opening sign-in
+              in the generator saves your current photo or text description in
+              the same way. We discard the draft when restored after login or
+              submitted for generation, and ignore drafts older than 20 minutes.
+              When you generate, we send the resized photo or description to
+              Google Gemini. A free generation may send the same input for two
+              separate previews. If the primary model is unavailable, a backup
+              Gemini model may process the input. We do not store that input in
+              our database, file system, object storage, or backups.
             </li>
             <li className="relative pl-6 text-gray-700">
               <span className="absolute left-0 text-black">•</span>
@@ -220,11 +223,11 @@ const PrivacyPolicy: NextPage = () => {
               for paid generation history. These are stored in a private bucket
               and accessed via short-lived signed URLs (1-hour expiry). For a
               single-avatar purchase, your browser holds an encrypted copy of
-              the result until you leave the page. Starting checkout saves the
-              generated avatar in a private order record. Unpaid orders are
-              removed within 49 hours. Paid originals are available for 30 days
-              and removed during the next hourly cleanup. Account deletion also
-              removes these records.
+              each eligible result until you leave the page. Starting checkout
+              saves only the selected avatar in a private order record. Unpaid
+              orders are removed within 49 hours. Paid originals are available
+              for 30 days and removed during the next hourly cleanup. Account
+              deletion also removes these records.
             </li>
             <li className="relative pl-6 text-gray-700">
               <span className="absolute left-0 text-black">•</span>
@@ -339,7 +342,10 @@ const PrivacyPolicy: NextPage = () => {
               <li className="relative pl-6 text-gray-700">
                 <span className="absolute left-0 text-gray-500">•</span>
                 <strong className="text-gray-900">Google Analytics:</strong> We
-                use Google Analytics to understand user behavior. Google
+                use Google Analytics to understand user behavior. If you rate an
+                avatar, we send the rating and any reason you select, along with
+                the generation mode, model and preview version. These events
+                exclude your photo, description and generated images. Google
                 Analytics may collect information about your device, browsing
                 session, and how you interact with our site. You can learn more
                 about Google Analytics' privacy practices at Google's Privacy

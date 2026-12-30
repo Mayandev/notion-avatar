@@ -9,13 +9,19 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useAuth } from '@/contexts/AuthContext';
 import Decoration from './decoration';
 
-export default function Header() {
+export default function Header({
+  onLoginClick,
+}: {
+  onLoginClick?: () => void;
+}) {
   const { t } = useTranslation('common');
   const router = useRouter();
   const { user, subscription, credits, signOut, isLoading } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMobileLanguageMenu, setShowMobileLanguageMenu] = useState(false);
+
+  const openLogin = onLoginClick || (() => setIsAuthModalOpen(true));
 
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
@@ -157,7 +163,7 @@ export default function Header() {
             </span>
           </Link>
           <LanguageSwitcher />
-          <UserMenu onLoginClick={() => setIsAuthModalOpen(true)} />
+          <UserMenu onLoginClick={openLogin} />
         </nav>
 
         {/* Mobile Menu Button */}
@@ -430,7 +436,7 @@ export default function Header() {
                     <div className="px-4 py-3">
                       <button
                         onClick={() => {
-                          setIsAuthModalOpen(true);
+                          openLogin();
                           setIsMobileMenuOpen(false);
                         }}
                         type="button"

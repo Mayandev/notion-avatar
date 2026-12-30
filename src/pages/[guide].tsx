@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GetStaticPropsContext, GetStaticPaths } from 'next';
 import Head from 'next/head';
 import Image from 'next/legacy/image';
@@ -23,6 +24,54 @@ import {
   getDefaultHreflangUrl,
 } from '@/lib/seo';
 import styles from '@/styles/Studio.module.css';
+
+const samples = [star, headphones, hoops];
+
+function ProfileExample() {
+  const [active, setActive] = useState(0);
+  const { t } = useTranslation('studio');
+  const { t: common } = useTranslation('common');
+  return (
+    <>
+      <div className={styles.sizes}>
+        {[32, 64, 128].map((size) => (
+          <div key={size}>
+            <Image
+              src={samples[active]}
+              width={size}
+              height={size}
+              unoptimized
+              alt=""
+            />
+            <span>{size} px</span>
+          </div>
+        ))}
+      </div>
+      <div
+        className={styles.sampleSwitch}
+        role="group"
+        aria-label={t('trySample')}
+      >
+        {samples.map((sample, i) => (
+          <button
+            key={sample.src}
+            type="button"
+            aria-pressed={active === i}
+            onClick={() => setActive(i)}
+          >
+            <Image
+              src={sample}
+              width={50}
+              height={50}
+              unoptimized
+              alt={common(`ai.examples.prompt${i + 1}`)}
+            />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export default function GuidePage({ guide }: { guide: Guide }) {
   const { t } = useTranslation('studio');
@@ -69,7 +118,7 @@ export default function GuidePage({ guide }: { guide: Guide }) {
             <h1>{title}</h1>
             <p>{description}</p>
             <div className={styles.actions}>
-              {guide === 'faces' && (
+              {(guide === 'faces' || guide === 'profile') && (
                 <Link className={styles.manual} href="/#editor">
                   {t('manual')} →
                 </Link>
@@ -78,12 +127,18 @@ export default function GuidePage({ guide }: { guide: Guide }) {
             </div>
             <small>{t('preview')}</small>
           </div>
-          <figure className={styles.art}>
-            {guide === 'photo' ? (
+          <figure
+            className={`${styles.art} ${
+              guide === 'profile' ? styles.profile : ''
+            }`}
+          >
+            {guide === 'profile' ? (
+              <ProfileExample />
+            ) : guide === 'photo' ? (
               <PhotoPair side />
             ) : (
               <div className={styles.lineup}>
-                {[star, headphones, hoops].map((portrait, i) => (
+                {samples.map((portrait, i) => (
                   <Image
                     key={portrait.src}
                     src={portrait}
@@ -96,7 +151,9 @@ export default function GuidePage({ guide }: { guide: Guide }) {
               </div>
             )}
             <figcaption>
-              {guide === 'photo'
+              {guide === 'profile'
+                ? t('trySample')
+                : guide === 'photo'
                 ? `${common('ai.examples.before')} → ${common(
                     'ai.examples.after',
                   )}`
@@ -123,6 +180,32 @@ export default function GuidePage({ guide }: { guide: Guide }) {
             </Link>
           </div>
         </section>
+        {guide === 'style' && (
+          <section className={styles.promptList}>
+            <h2>{common('ai.examples.textTitle')}</h2>
+            {samples.map((portrait, i) => (
+              <div key={portrait.src}>
+                <Image
+                  src={portrait}
+                  alt=""
+                  width={85}
+                  height={85}
+                  unoptimized
+                />
+                <p>{common(`ai.examples.prompt${i + 1}`)}</p>
+                <Link
+                  href={{
+                    pathname: '/ai-generator',
+                    query: { from: guide, preset: i + 1 },
+                    hash: 'ai-generator',
+                  }}
+                >
+                  {common('ai.examples.apply')} →
+                </Link>
+              </div>
+            ))}
+          </section>
+        )}
         <GuideLinks current={guide} />
       </main>
       <Footer />
