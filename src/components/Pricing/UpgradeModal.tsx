@@ -25,9 +25,7 @@ export default function UpgradeModal({
 
   if (!isOpen) return null;
 
-  const handlePurchase = async (
-    priceType: 'monthly' | 'yearly' | 'credits',
-  ) => {
+  const handlePurchase = async (priceType: 'monthly' | 'credits') => {
     if (!user) {
       onClose();
       onLoginClick();
@@ -93,56 +91,19 @@ export default function UpgradeModal({
         </div>
 
         <div className="space-y-3">
-          {/* Pro Yearly - Recommended */}
+          {/* Pro Monthly */}
           <button
-            onClick={() => handlePurchase('yearly')}
+            onClick={() => handlePurchase('monthly')}
             disabled={isLoading !== null}
             type="button"
             className="w-full p-4 border-3 border-black bg-black text-white rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-50 text-left"
           >
             <div className="flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-lg">
-                    {t('pricing.upgradeModal.proYearly')}
-                  </span>
-                  <span className="bg-white text-black text-xs font-bold px-2 py-0.5 rounded-full">
-                    {t('pricing.upgradeModal.proYearlySave')}
-                  </span>
-                </div>
-                <p className="text-gray-300 text-sm mt-1">
-                  {t('pricing.upgradeModal.unlimitedGenerations')}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="text-2xl font-bold">
-                  {t('pricing.upgradeModal.proYearlyPrice')}
-                </span>
-                <span className="text-gray-300 text-sm">
-                  {t('pricing.upgradeModal.proYearlyPeriod')}
-                </span>
-              </div>
-            </div>
-            {isLoading === 'yearly' && (
-              <div className="mt-2 text-center text-sm text-gray-300">
-                {t('pricing.upgradeModal.redirecting')}
-              </div>
-            )}
-          </button>
-
-          {/* Pro Monthly */}
-          <button
-            onClick={() => handlePurchase('monthly')}
-            disabled={isLoading !== null}
-            type="button"
-            className="w-full p-4 border-3 border-black rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
-          >
-            <div className="flex items-center justify-between">
-              <div>
                 <span className="font-bold text-lg">
                   {t('pricing.upgradeModal.proMonthly')}
                 </span>
-                <p className="text-gray-500 text-sm mt-1">
+                <p className="text-gray-300 text-sm mt-1">
                   {t('pricing.upgradeModal.unlimitedGenerations')}
                 </p>
               </div>
@@ -150,13 +111,13 @@ export default function UpgradeModal({
                 <span className="text-2xl font-bold">
                   {t('pricing.upgradeModal.proPrice')}
                 </span>
-                <span className="text-gray-500 text-sm">
+                <span className="text-gray-300 text-sm">
                   {t('pricing.upgradeModal.proPeriod')}
                 </span>
               </div>
             </div>
             {isLoading === 'monthly' && (
-              <div className="mt-2 text-center text-sm text-gray-500">
+              <div className="mt-2 text-center text-sm text-gray-300">
                 {t('pricing.upgradeModal.redirecting')}
               </div>
             )}

@@ -6,6 +6,42 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2025-05-28.basil' as Stripe.LatestApiVersion,
 });
 
+const MONTHLY_CENTS = 799;
+
+async function monthlyItem(
+  priceId: string,
+): Promise<Stripe.Checkout.SessionCreateParams.LineItem> {
+  const price = await stripe.prices.retrieve(priceId);
+  if (
+    !price.active ||
+    price.currency !== 'usd' ||
+    price.recurring?.interval !== 'month' ||
+    price.recurring.interval_count !== 1 ||
+    price.recurring.usage_type !== 'licensed' ||
+    price.billing_scheme !== 'per_unit' ||
+    price.transform_quantity ||
+    typeof price.product !== 'string'
+  )
+    throw new Error('Invalid Pro monthly price');
+
+  if (price.unit_amount === MONTHLY_CENTS)
+    return { price: priceId, quantity: 1 };
+
+  // Reuse the existing Pro product without altering any active subscriptions.
+  if (price.unit_amount !== 999)
+    throw new Error('Unexpected Pro monthly price');
+  return {
+    quantity: 1,
+    price_data: {
+      product: price.product,
+      currency: 'usd',
+      unit_amount: MONTHLY_CENTS,
+      recurring: { interval: 'month' },
+      tax_behavior: price.tax_behavior ?? undefined,
+    },
+  };
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -30,11 +66,21 @@ export default async function handler(
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { priceType } = req.body; // 'monthly', 'yearly', or 'credits'
+    const { priceType } = req.body || {};
 
-    if (!['monthly', 'yearly', 'credits'].includes(priceType)) {
+    if (priceType !== 'monthly' && priceType !== 'credits') {
       return res.status(400).json({ error: 'Invalid price type' });
     }
+
+    const monthly = priceType === 'monthly';
+    const priceId = monthly
+      ? process.env.STRIPE_MONTHLY_PRICE_ID
+      : process.env.STRIPE_CREDITS_PRICE_ID;
+    if (!priceId)
+      return res.status(500).json({ error: 'Price not configured' });
+    const item = monthly
+      ? await monthlyItem(priceId)
+      : { price: priceId, quantity: 1 };
 
     // Get or create Stripe customer
     const { data: profile } = await supabase
@@ -78,25 +124,6 @@ export default async function handler(
         .eq('id', user.id);
     }
 
-    // Determine the price ID and mode based on type
-    let priceId: string | undefined;
-    let checkoutMode: 'subscription' | 'payment';
-
-    if (priceType === 'monthly') {
-      priceId = process.env.STRIPE_MONTHLY_PRICE_ID;
-      checkoutMode = 'subscription';
-    } else if (priceType === 'yearly') {
-      priceId = process.env.STRIPE_YEARLY_PRICE_ID;
-      checkoutMode = 'subscription';
-    } else {
-      priceId = process.env.STRIPE_CREDITS_PRICE_ID;
-      checkoutMode = 'payment';
-    }
-
-    if (!priceId) {
-      return res.status(500).json({ error: 'Price not configured' });
-    }
-
     const { locale } = req.body;
     const prefix =
       typeof locale === 'string' &&
@@ -109,18 +136,12 @@ export default async function handler(
     // Create checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
-      mode: checkoutMode,
-      subscription_data:
-        checkoutMode === 'subscription'
-          ? { metadata: { user_id: user.id } }
-          : undefined,
+      mode: monthly ? 'subscription' : 'payment',
+      subscription_data: monthly
+        ? { metadata: { user_id: user.id } }
+        : undefined,
       payment_method_types: ['card'],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
+      line_items: [item],
       success_url: `${origin}${prefix}/ai-generator?success=true`,
       cancel_url: `${origin}${prefix}/pricing?canceled=true`,
       metadata: {
@@ -129,7 +150,12 @@ export default async function handler(
       },
     });
 
-    return res.status(200).json({ url: session.url, sessionId: session.id });
+    return res.status(200).json({
+      url: session.url,
+      sessionId: session.id,
+      amount: session.amount_total,
+      currency: session.currency,
+    });
   } catch (error) {
     console.error('Stripe checkout error:', error);
     return res.status(500).json({ error: 'Failed to create checkout session' });

@@ -211,7 +211,7 @@
       "freePeriod": "영구",
       "freeDesc": "시도하기에 완벽",
       "proTitle": "프로 월간",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "월간",
       "proDesc": "파워 유저용",
       "creditsTitle": "크레딧 팩",
@@ -343,10 +343,6 @@
     "pageDescription": "아바타 생성에 필요한 완벽한 플랜을 선택하세요",
     "title": "간단하고 투명한 가격",
     "description": "당신에게 가장 적합한 플랜을 선택하세요. 언제든지 업그레이드할 수 있습니다.",
-    "toggle": {
-      "monthly": "월간",
-      "yearly": "연간"
-    },
     "plans": {
       "free": {
         "name": "무료",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "프로 월간",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "월간",
         "description": "고급 사용자용",
         "features": {
@@ -376,11 +372,7 @@
           "7": "무료 리소스 팩 다운로드"
         },
         "buttonText": "지금 구독",
-        "popular": "가장 인기",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "연간",
-        "yearlySave": "33% 절약",
-        "yearlyEquivalent": "$6.67/월"
+        "popular": "가장 인기"
       },
       "credits": {
         "name": "크레딧 팩",
@@ -413,14 +405,10 @@
       "title": "오늘 한도 도달",
       "description": "오늘의 무료 생성 횟수를 사용했습니다. 놀라운 아바타를 계속 만들려면 업그레이드하세요!",
       "bestValue": "최고의 가치",
-      "proYearly": "Pro 연간",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/년",
-      "proYearlySave": "33% 절약",
       "recommended": "추천",
       "unlimitedGenerations": "무제한 생성",
       "proMonthly": "프로 월간",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/월",
       "creditPack": "크레딧 팩",
       "creditPackDesc": "10회 생성, 만료 없음",

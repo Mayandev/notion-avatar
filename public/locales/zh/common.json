@@ -211,7 +211,7 @@
       "freePeriod": "永久",
       "freeDesc": "适合试用",
       "proTitle": "专业版月付",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "每月",
       "proDesc": "适合高级用户",
       "creditsTitle": "积分包",
@@ -343,10 +343,6 @@
     "pageDescription": "选择最适合您头像创建需求的方案",
     "title": "简单透明的价格",
     "description": "选择最适合您的方案。随时可以升级。",
-    "toggle": {
-      "monthly": "月付",
-      "yearly": "年付"
-    },
     "plans": {
       "free": {
         "name": "免费版",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "专业版月付",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "每月",
         "description": "适合高级用户",
         "features": {
@@ -376,11 +372,7 @@
           "7": "免费资源包下载"
         },
         "buttonText": "立即订阅",
-        "popular": "最受欢迎",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "每年",
-        "yearlySave": "省33%",
-        "yearlyEquivalent": "$6.67/月"
+        "popular": "最受欢迎"
       },
       "credits": {
         "name": "积分包",
@@ -413,14 +405,10 @@
       "title": "今日额度已用完",
       "description": "您已使用完今天的免费生成次数。升级以继续创建精彩的头像！",
       "bestValue": "最超值",
-      "proYearly": "Pro 年付",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/年",
-      "proYearlySave": "省33%",
       "recommended": "推荐",
       "unlimitedGenerations": "无限生成",
       "proMonthly": "专业版月付",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/月",
       "creditPack": "积分包",
       "creditPackDesc": "10 次生成，永不过期",

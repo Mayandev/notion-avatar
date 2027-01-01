@@ -211,7 +211,7 @@
       "freePeriod": "forever",
       "freeDesc": "Perfect for trying out",
       "proTitle": "Pro Monthly",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "per month",
       "proDesc": "For power users",
       "creditsTitle": "Credit Pack",
@@ -343,10 +343,6 @@
     "pageDescription": "Choose the perfect plan for your avatar creation needs",
     "title": "Simple, Transparent Pricing",
     "description": "Choose the plan that works best for you. Upgrade anytime.",
-    "toggle": {
-      "monthly": "Monthly",
-      "yearly": "Yearly"
-    },
     "plans": {
       "free": {
         "name": "Free",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "Pro Monthly",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "per month",
         "description": "For power users",
         "features": {
@@ -376,11 +372,7 @@
           "7": "Free resource pack downloads"
         },
         "buttonText": "Subscribe Now",
-        "popular": "Most Popular",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "per year",
-        "yearlySave": "SAVE 33%",
-        "yearlyEquivalent": "$6.67/mo"
+        "popular": "Most Popular"
       },
       "credits": {
         "name": "Credit Pack",
@@ -413,14 +405,10 @@
       "title": "Daily Limit Reached",
       "description": "You've used today's free generation. Upgrade to continue creating amazing avatars!",
       "bestValue": "Best Value",
-      "proYearly": "Pro Yearly",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/year",
-      "proYearlySave": "Save 33%",
       "recommended": "Recommended",
       "unlimitedGenerations": "Unlimited generations",
       "proMonthly": "Pro Monthly",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/mo",
       "creditPack": "Credit Pack",
       "creditPackDesc": "10 generations, never expires",

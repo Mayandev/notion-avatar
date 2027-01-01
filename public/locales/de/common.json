@@ -211,7 +211,7 @@
       "freePeriod": "für immer",
       "freeDesc": "Perfekt zum Ausprobieren",
       "proTitle": "Pro Monatlich",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "pro Monat",
       "proDesc": "Für Power-User",
       "creditsTitle": "Credits-Paket",
@@ -343,10 +343,6 @@
     "pageDescription": "Wählen Sie den perfekten Plan für Ihre Avatar-Erstellung",
     "title": "Einfache, transparente Preise",
     "description": "Wählen Sie den Plan, der am besten zu Ihnen passt. Jederzeit upgraden.",
-    "toggle": {
-      "monthly": "Monatlich",
-      "yearly": "Jährlich"
-    },
     "plans": {
       "free": {
         "name": "Kostenlos",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "Pro Monatlich",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "pro Monat",
         "description": "Für Power-User",
         "features": {
@@ -376,11 +372,7 @@
           "7": "Kostenlose Ressourcenpaket-Downloads"
         },
         "buttonText": "Jetzt abonnieren",
-        "popular": "Beliebtester",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "pro Jahr",
-        "yearlySave": "33% SPAREN",
-        "yearlyEquivalent": "$6.67/Monat"
+        "popular": "Beliebtester"
       },
       "credits": {
         "name": "Credits-Paket",
@@ -413,14 +405,10 @@
       "title": "Tageslimit erreicht",
       "description": "Sie haben Ihre kostenlose Generierung für heute aufgebraucht. Upgraden Sie, um weiterhin großartige Avatare zu erstellen!",
       "bestValue": "Bester Wert",
-      "proYearly": "Pro Jährlich",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/Jahr",
-      "proYearlySave": "33% sparen",
       "recommended": "Empfohlen",
       "unlimitedGenerations": "Unbegrenzte Generierungen",
       "proMonthly": "Pro Monatlich",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/Monat",
       "creditPack": "Credits-Paket",
       "creditPackDesc": "10 Generierungen, läuft nie ab",

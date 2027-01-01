@@ -211,7 +211,7 @@
       "freePeriod": "pour toujours",
       "freeDesc": "Parfait pour essayer",
       "proTitle": "Pro Mensuel",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "par mois",
       "proDesc": "Pour les utilisateurs avancés",
       "creditsTitle": "Pack de Crédits",
@@ -343,10 +343,6 @@
     "pageDescription": "Choisissez le plan parfait pour vos besoins de création d'avatar",
     "title": "Tarifs Simples et Transparents",
     "description": "Choisissez le plan qui vous convient le mieux. Mettez à niveau à tout moment.",
-    "toggle": {
-      "monthly": "Mensuel",
-      "yearly": "Annuel"
-    },
     "plans": {
       "free": {
         "name": "Gratuit",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "Pro Mensuel",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "par mois",
         "description": "Pour les utilisateurs avancés",
         "features": {
@@ -376,11 +372,7 @@
           "7": "Téléchargements gratuits de packs de ressources"
         },
         "buttonText": "S'abonner Maintenant",
-        "popular": "Le Plus Populaire",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "par an",
-        "yearlySave": "ÉCONOMISEZ 33%",
-        "yearlyEquivalent": "$6.67/mois"
+        "popular": "Le Plus Populaire"
       },
       "credits": {
         "name": "Pack de Crédits",
@@ -413,14 +405,10 @@
       "title": "Limite Hebdomadaire Atteinte",
       "description": "Vous avez utilisé votre génération gratuite du jour. Mettez à niveau pour continuer à créer des avatars incroyables !",
       "bestValue": "Meilleure Valeur",
-      "proYearly": "Pro annuel",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/an",
-      "proYearlySave": "Économisez 33%",
       "recommended": "Recommandé",
       "unlimitedGenerations": "Générations illimitées",
       "proMonthly": "Pro Mensuel",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/mois",
       "creditPack": "Pack de Crédits",
       "creditPackDesc": "10 générations, n'expire jamais",

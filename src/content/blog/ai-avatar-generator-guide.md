@@ -47,7 +47,7 @@ We offer different plans to suit your needs:
 | Plan | Generations per Day | Price |
 |------|---------------------|-------|
 | Free | 1 | $0 |
-| Pro Monthly | Unlimited | $9.99/month |
+| Pro Monthly | Unlimited | $7.99/month |
 | Credit Pack | 10 credits | $4.99 |
 
 ## Frequently Asked Questions

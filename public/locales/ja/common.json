@@ -211,7 +211,7 @@
       "freePeriod": "永久",
       "freeDesc": "試用に最適",
       "proTitle": "プロ月額",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "月額",
       "proDesc": "パワーユーザー向け",
       "creditsTitle": "クレジットパック",
@@ -343,10 +343,6 @@
     "pageDescription": "アバター作成に最適なプランを選択してください",
     "title": "シンプルで透明な料金",
     "description": "あなたに最適なプランを選択してください。いつでもアップグレードできます。",
-    "toggle": {
-      "monthly": "月額",
-      "yearly": "年額"
-    },
     "plans": {
       "free": {
         "name": "無料",
@@ -363,7 +359,7 @@
       },
       "pro": {
         "name": "プロ月額",
-        "price": "$9.99",
+        "price": "$7.99",
         "period": "月額",
         "description": "上級ユーザー向け",
         "features": {
@@ -376,11 +372,7 @@
           "7": "無料リソースパックダウンロード"
         },
         "buttonText": "今すぐ購読",
-        "popular": "最も人気",
-        "yearlyPrice": "$79.99",
-        "yearlyPeriod": "年間",
-        "yearlySave": "33%お得",
-        "yearlyEquivalent": "$6.67/月"
+        "popular": "最も人気"
       },
       "credits": {
         "name": "クレジットパック",
@@ -413,14 +405,10 @@
       "title": "本日の上限に達しました",
       "description": "本日の無料生成回数を使用しました。素晴らしいアバターを作成し続けるためにアップグレードしてください！",
       "bestValue": "最高の価値",
-      "proYearly": "Pro 年額",
-      "proYearlyPrice": "$79.99",
-      "proYearlyPeriod": "/年",
-      "proYearlySave": "33%お得",
       "recommended": "おすすめ",
       "unlimitedGenerations": "無制限生成",
       "proMonthly": "プロ月額",
-      "proPrice": "$9.99",
+      "proPrice": "$7.99",
       "proPeriod": "/月",
       "creditPack": "クレジットパック",
       "creditPackDesc": "10回生成、有効期限なし",

@@ -96,11 +96,7 @@ export async function startPlan(
   entry: string,
   source?: AvatarSource,
 ) {
-  if (
-    priceType !== 'credits' &&
-    priceType !== 'monthly' &&
-    priceType !== 'yearly'
-  )
+  if (priceType !== 'credits' && priceType !== 'monthly')
     throw new Error('Invalid product');
   const response = await fetch('/api/stripe/create-checkout', {
     method: 'POST',
@@ -114,7 +110,9 @@ export async function startPlan(
     priceType,
     data.sessionId,
     entry,
-    priceType === 'credits' ? 4.99 : undefined,
+    data.currency === 'usd' && Number.isInteger(data.amount)
+      ? data.amount / 100
+      : undefined,
     source,
   );
   window.location.assign(data.url);
