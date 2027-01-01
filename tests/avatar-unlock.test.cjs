@@ -73,11 +73,13 @@ for (const variant of ['A', 'B'])
     const sessions = {
       create(opts, options) {
         creates++;
-        assert.equal(opts.line_items[0].price_data.unit_amount, 199);
+        assert.equal(opts.line_items[0].price_data.unit_amount, 99);
         assert.equal(options.idempotencyKey, 'avatar-' + id);
         session = {
           ...opts,
           id: 'cs_fixture',
+          amount_total: opts.line_items[0].price_data.unit_amount,
+          currency: opts.line_items[0].price_data.currency,
           created: Math.floor(Date.now() / 1000),
           url: 'https://checkout.stripe.com/fixture',
           status: 'open',
@@ -136,8 +138,11 @@ for (const variant of ['A', 'B'])
           json: (data) => data,
         },
       );
-    const buy = { checkout: true, offer };
-    assert.equal((await send(buy)).url, session.url);
+    const buy = { checkout: true, offer, amount: 1 };
+    const started = await send(buy);
+    assert.equal(started.url, session.url);
+    assert.equal(started.amount, 99);
+    assert.equal(session.metadata.price_cents, '99');
     assert.equal((await send(buy)).url, session.url);
     assert.equal(creates, 1);
     assert.equal(row.second_of, second ? usage : undefined);
@@ -154,11 +159,11 @@ for (const variant of ['A', 'B'])
     Object.assign(session, {
       payment_status: 'paid',
       payment_intent: 'pi',
-      amount_total: 199,
-      currency: 'usd',
     });
     for (const change of [
-      { amount_total: 99 },
+      { amount_total: 98 },
+      { amount_total: 199 },
+      { metadata: { ...session.metadata, price_cents: '1' } },
       { currency: 'eur' },
       { id: 'other' },
       { metadata: { ...session.metadata, user_id: 'other' } },

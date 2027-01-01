@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import Stripe from 'stripe';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
-import { openOffer, settleUnlock } from '@/lib/unlock';
+import { AVATAR_PRICE_CENTS, openOffer, settleUnlock } from '@/lib/unlock';
 import { addWatermark } from '@/lib/watermark';
 
 export const config = { api: { bodyParser: { sizeLimit: '2500kb' } } };
@@ -79,9 +79,18 @@ export default async function handler(
         if (image === row.image) throw new Error('Preview unavailable');
         return res.json({ image, paid: false, order: id });
       }
-      if (session.status !== 'open' || !session.url)
+      if (
+        session.status !== 'open' ||
+        !session.url ||
+        session.amount_total !== AVATAR_PRICE_CENTS ||
+        session.currency !== 'usd'
+      )
         return res.status(409).end();
-      return res.json({ url: session.url, order: id });
+      return res.json({
+        url: session.url,
+        order: id,
+        amount: AVATAR_PRICE_CENTS,
+      });
     }
     if (checkout !== true || Date.now() - Date.parse(row.created_at) > 3600000)
       return res.status(409).end();
@@ -102,7 +111,7 @@ export default async function handler(
             quantity: 1,
             price_data: {
               currency: 'usd',
-              unit_amount: 199,
+              unit_amount: AVATAR_PRICE_CENTS,
               product_data: {
                 name: 'One original avatar · No watermark',
                 description: 'One-time payment. Download within 30 days.',
@@ -110,7 +119,12 @@ export default async function handler(
             },
           },
         ],
-        metadata: { user_id: user.id, avatar_id: id, price_type: 'avatar' },
+        metadata: {
+          user_id: user.id,
+          avatar_id: id,
+          price_type: 'avatar',
+          price_cents: String(AVATAR_PRICE_CENTS),
+        },
         success_url: `${page}?unlock=${id}`,
         cancel_url: `${page}?preview=${id}`,
       },
@@ -124,7 +138,11 @@ export default async function handler(
       .single();
     if (saved.error || !saved.data || !session.url)
       throw new Error('Checkout unavailable');
-    return res.json({ url: session.url, order: id });
+    return res.json({
+      url: session.url,
+      order: id,
+      amount: AVATAR_PRICE_CENTS,
+    });
   } catch {
     console.error('Avatar checkout or recovery failed');
     return res.status(503).end();

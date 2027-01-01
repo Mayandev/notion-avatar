@@ -1,6 +1,6 @@
 # 单张头像解锁
 
-免费 AI 生成成功后，若水印已添加且原图数据 URL 不超过 1,700,000 字符，页面暂存有效一小时的加密购买凭据。源照片不进入订单。点击购买后才写入私有订单，Stripe Checkout 按单次 199 美分收款。无新积分、无订阅，也不重新生成或放大图像。
+免费 AI 生成成功后，若水印已添加且原图数据 URL 不超过 1,700,000 字符，页面暂存有效一小时的加密购买凭据。源照片不进入订单。点击购买后才写入私有订单，Stripe Checkout 按单次 99 美分收款。无新积分、无订阅，也不重新生成或放大图像。
 
 每个生成版本单独判断权益。可购买时，结果页同时提供单张解锁、免费下载带水印的预览图和购买 10 积分。积分用于之后的生成。已付费的版本可下载原图，也可在浏览器里导出 256、512 像素或原尺寸的 PNG。透明背景只清除与画布边缘相连的浅色区域，未封闭的衣服轮廓也可能变透明。可在棋盘格上预览并取消透明选项。导出不调用模型或消耗积分。
 
@@ -53,12 +53,11 @@
 
 `purchase` 使用单独生成的随机交易标识去重。刷新返回页、从账户打开会再次触发 `avatar_unlock_verified`，不据此统计成交。用户关闭标签页、禁止存储、未回跳、在同一标签页开启另一笔结账或支付稍后才到账时，浏览器可能漏记成交。积分与订阅仍由 Stripe 签名 Webhook 发放，收据查询只用于确认支付状态。
 
-以下查询只用于近期对账。未付款记录会被清理，不能用表内未付款数算历史转化率。长期成交以 Stripe 的 price_type=avatar 付款会话去重，扣除退款和手续费后单独核算。
+以下查询只用于核对近期订单数。调价前后金额不同，收入请按 Stripe 已付款会话的实际金额汇总。未付款记录会被清理，不能用表内未付款数算历史转化率。长期成交以 Stripe 的 price_type=avatar 付款会话去重，扣除退款和手续费后单独核算。
 
 ```sql
 select date_trunc('day',paid_at at time zone 'UTC') as day_utc,
-       count(*) as orders, count(distinct user_id) as buyers,
-       count(*) * 1.99 as gross_usd
+       count(*) as orders, count(distinct user_id) as buyers
 from public.avatar_unlocks
 where paid_at >= now() - interval '7 days'
 group by 1 order by 1;

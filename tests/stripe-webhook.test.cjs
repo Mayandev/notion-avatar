@@ -258,6 +258,31 @@ test('signed one-off webhook settles only paid avatar orders and retries failed 
   });
 });
 
+test('new avatar webhook requires the agreed discounted price', async () => {
+  const f = fixture();
+  const session = {
+    id: 'cs_discount',
+    created: 1700000000,
+    mode: 'payment',
+    payment_intent: 'pi_discount',
+    payment_status: 'paid',
+    amount_total: 98,
+    currency: 'usd',
+    metadata: {
+      price_type: 'avatar',
+      avatar_id: 'avatar',
+      user_id: 'owner',
+      price_cents: '99',
+    },
+  };
+  const send = () => f.send('checkout.session.completed', session);
+  assert.equal(await send(), 500);
+  assert.equal(f.calls.length, 0);
+  session.amount_total = 99;
+  assert.equal(await send(), 200);
+  assert.equal(f.calls[0].filters.session_id, session.id);
+});
+
 test('team webhook matches the paid amount, session, owner, group size and order', async () => {
   const f = fixture();
   f.data = { paid_at: new Date().toISOString() };

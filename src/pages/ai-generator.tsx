@@ -181,7 +181,9 @@ export default function AIGeneratorPage({
         setSelected(0);
         setResults([{ image: data.image, isPaid: data.paid, order, source }]);
         if (data.paid) {
-          if (query.has('unlock')) purchase('avatar', order, 199);
+          // Pre-discount checkout records did not persist the amount.
+          if (query.has('unlock') && matching)
+            purchase('avatar', order, matching.avatarCents ?? 199);
           event({
             action: 'avatar_unlock_verified',
             params: { source: 'return', ...avatarTags(source) },
@@ -223,7 +225,13 @@ export default function AIGeneratorPage({
         );
         setIsDownloadPromptOpen(false);
       } else if (data.url) {
-        begin('avatar', data.order, entry, 1.99, generatedResult.source);
+        begin(
+          'avatar',
+          data.order,
+          entry,
+          data.amount / 100,
+          generatedResult.source,
+        );
         window.location.assign(data.url);
       } else throw new Error('Checkout unavailable');
     } catch {

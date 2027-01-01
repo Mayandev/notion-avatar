@@ -92,17 +92,18 @@ test('purchase requires a matching verified checkout and emits no order or sessi
   receipt.product = 'credits';
   assert.equal(await checkout.verifyPlan(), true);
   await checkout.verifyPlan();
-  checkout.begin('avatar', 'private-order', 'home', 1.99);
-  checkout.purchase('avatar', 'different-order', 199);
+  checkout.begin('avatar', 'private-order', 'home', 0.99);
+  assert.equal(checkout.pending().avatarCents, 99);
+  checkout.purchase('avatar', 'different-order', 99);
   checkout.purchase('team', 'private-order', 999);
-  checkout.purchase('avatar', 'private-order', 199);
-  checkout.purchase('avatar', 'private-order', 199);
+  checkout.purchase('avatar', 'private-order', 99);
+  checkout.purchase('avatar', 'private-order', 99);
   const sales = calls.filter((c) => c.action === 'purchase');
   assert.deepEqual(
     sales.map((c) => [c.params.value, c.params.currency, c.params.entry]),
     [
       [4.99, 'USD', 'style'],
-      [1.99, 'USD', 'home'],
+      [0.99, 'USD', 'home'],
     ],
   );
   assert.notEqual(
@@ -210,6 +211,17 @@ test('all guides and export actions have ten localized versions with unique site
       Object.keys(english.reason).sort(),
     );
     assert.match(dict.unlockChoice, /{{name}}/);
+    const common = JSON.parse(
+      fs.readFileSync('public/locales/' + loc + '/common.json', 'utf8'),
+    );
+    const { AVATAR_PRICE_CENTS } = require('./unlock-helper.cjs');
+    for (const label of [dict.unlockChoice, common.ai.downloadUpgrade.buy]) {
+      assert.equal(
+        label.match(/\d+[.,]\d{2}/)?.[0].replace(',', '.'),
+        (AVATAR_PRICE_CENTS / 100).toFixed(2),
+        loc + ' ' + label,
+      );
+    }
     const team = JSON.parse(
       fs.readFileSync('public/locales/' + loc + '/team.json', 'utf8'),
     );
@@ -276,14 +288,14 @@ test('checkout restores only approved model fields for the verified purchase in 
     description: 'private-prompt',
     image: 'private-photo',
   };
-  checkout.begin('avatar', 'private-order', 'home', 1.99, source);
+  checkout.begin('avatar', 'private-order', 'home', 0.99, source);
   assert.doesNotMatch(
     [...rows.values()].join(''),
     /private-prompt|private-photo/,
   );
-  checkout.purchase('avatar', 'mismatch', 199);
-  checkout.purchase('avatar', 'private-order', 199);
-  checkout.purchase('avatar', 'private-order', 199);
+  checkout.purchase('avatar', 'mismatch', 99);
+  checkout.purchase('avatar', 'private-order', 99);
+  checkout.purchase('avatar', 'private-order', 99);
   assert.deepEqual(
     calls.map((c) => c.action),
     ['begin_checkout', 'purchase'],

@@ -8,6 +8,7 @@ type Pending = {
   product: Product;
   reference: string;
   transaction: string;
+  avatarCents?: number;
   source?: AvatarSource;
   entry: string;
 };
@@ -28,6 +29,10 @@ export function begin(
         reference,
         entry,
         transaction: crypto.randomUUID(),
+        avatarCents:
+          product === 'avatar' && value !== undefined
+            ? Math.round(value * 100)
+            : undefined,
         source: avatarSource(source),
       }),
     );

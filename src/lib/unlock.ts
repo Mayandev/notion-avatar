@@ -8,6 +8,10 @@ import {
 import type Stripe from 'stripe';
 import type { createServiceClient } from './supabase/server';
 
+export const AVATAR_PRICE_CENTS = 99;
+// Older Stripe sessions have no price tag and may still send delayed webhooks.
+const LEGACY_AVATAR_CENTS = 199;
+
 // Short-lived offer. Only the encrypted result leaves the server before checkout.
 function key() {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -68,7 +72,10 @@ export async function settleUnlock(
     session.metadata?.price_type !== 'avatar' ||
     session.mode !== 'payment' ||
     session.payment_status !== 'paid' ||
-    session.amount_total !== 199 ||
+    (session.metadata.price_cents === undefined
+      ? session.amount_total !== LEGACY_AVATAR_CENTS
+      : session.metadata.price_cents !== String(AVATAR_PRICE_CENTS) ||
+        session.amount_total !== AVATAR_PRICE_CENTS) ||
     session.currency !== 'usd' ||
     !session.payment_intent
   )
