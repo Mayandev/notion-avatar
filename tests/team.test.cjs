@@ -27,7 +27,7 @@ const { teamPrice, load } = require('./team-helper.cjs');
 test('tiers use actual people and there is no registration list', () => {
   assert.deepEqual(
     [1, 2, 5, 6, 15, 16, 2.1, '2'].map((n) => teamPrice(n)?.price),
-    [undefined, 9.99, 9.99, 19.99, 19.99, undefined, undefined, undefined],
+    [undefined, 4.99, 4.99, 19.99, 19.99, undefined, undefined, undefined],
   );
   const page = fs.readFileSync('src/components/TeamStudio.tsx', 'utf8');
   assert.doesNotMatch(page, /type="email"|waitlist/);
@@ -57,6 +57,25 @@ test('team database checks access, payment, expiry, slot limits, recovery and co
     await db.exec(
       `insert into auth.users values ('${owner}');insert into team_orders(id,user_id,members,amount,session_id) values('${id}','${owner}',2,999,'cs');`,
     );
+    await db.exec(
+      fs.readFileSync(
+        'supabase/migrations/20270101030000_small_team_price.sql',
+        'utf8',
+      ),
+    );
+    assert.equal(await scalar('select amount from team_orders'), 999);
+    for (const [members, amount] of [
+      [2, 498],
+      [5, 1999],
+      [6, 499],
+      [6, 999],
+    ]) {
+      await assert.rejects(
+        db.exec(`insert into team_orders(id,user_id,members,amount,session_id)
+        values(gen_random_uuid(),'${owner}',${members},${amount},'invalid')`),
+        /team_orders_amount_check/,
+      );
+    }
     assert.equal(
       await scalar(
         "select has_table_privilege('authenticated','team_images','SELECT')",
@@ -302,6 +321,8 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
       session = {
         ...opts,
         id: 'cs',
+        amount_total: opts.line_items[0].price_data.unit_amount,
+        currency: opts.line_items[0].price_data.currency,
         payment_status: 'unpaid',
         status: 'open',
         url: 'https://checkout.stripe.com/fixture',
@@ -491,18 +512,27 @@ test('checkout and paid generation are owner-only, resumable and idempotent', as
   trial = false;
   const res = await pay(buy);
   assert.equal(res.url, session.url);
-  assert.equal(session.line_items[0].price_data.unit_amount, 999);
+  assert.equal(session.line_items[0].price_data.unit_amount, 499);
+  assert.equal(records.team_orders[0].amount, 499);
   assert.match(session.success_url, new RegExp('/zh/team[?]order=' + id + '$'));
+  session.amount_total = 999;
+  assert.equal((await pay(buy)).url, null);
+  session.amount_total = 499;
   assert.equal((await pay(buy)).url, res.url);
   assert.equal(calls, 1);
   assert.equal(await ai({ id, slot: 0 }), 403);
   Object.assign(session, {
     payment_status: 'paid',
     payment_intent: 'pi',
-    currency: 'usd',
     amount_total: 999,
   });
-  assert.equal((await pay({ id, action: 'status' })).order.members, 2);
+  // Even a valid legacy price cannot settle a new, lower-priced order.
+  assert.equal(await pay({ id, action: 'status' }), 503);
+  assert.ok(!records.team_orders[0].paid_at);
+  session.amount_total = 499;
+  const paid = await pay({ id, action: 'status' });
+  assert.equal(paid.order.members, 2);
+  assert.equal(paid.order.amount, 499);
   assert.equal(await ai({ id, slot: 0, photo: 'bad' }), 400);
   assert.equal((await ai({ id, slot: 0, photo })).image, 'avatar1');
   assert.equal((await ai({ id, slot: 0 })).image, 'avatar1');
@@ -527,6 +557,7 @@ test('private preview limits, checkout snapshot and payment unlock for small and
     for (const file of [
       '20261221160000_team_orders',
       '20261228090000_team_previews',
+      '20270101030000_small_team_price',
     ]) {
       await db.exec(
         fs.readFileSync('supabase/migrations/' + file + '.sql', 'utf8'),
@@ -554,7 +585,7 @@ test('private preview limits, checkout snapshot and payment unlock for small and
         false,
       );
     }
-    for (const n of [2, 3, 4, 6, 15]) {
+    for (const n of [2, 3, 4, 5, 6, 15]) {
       const owner = crypto.randomUUID();
       await db.exec(
         `reset role; insert into auth.users values ('${owner}'); set role service_role;`,
@@ -576,7 +607,7 @@ test('private preview limits, checkout snapshot and payment unlock for small and
       const checkout = () =>
         scalar(
           `select unlock_team_preview('${id}','${owner}',${n},'cs_${n}',${
-            n <= 5 ? 999 : 1999
+            n <= 5 ? 499 : 1999
           },false)`,
         );
       assert.equal(await checkout(), false);

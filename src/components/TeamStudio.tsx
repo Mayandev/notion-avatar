@@ -145,9 +145,7 @@ export default function TeamStudio({
         current = state.order;
         paid = state.order;
         readySlots = state.ready;
-        const price = teamPrice(current.members);
-        if (price && !paid.test)
-          purchase('team', orderId, Math.round(price.price * 100));
+        if (!paid.test && paid.amount) purchase('team', orderId, paid.amount);
       } else {
         const list = await request<{
           orders: TeamOrder[];

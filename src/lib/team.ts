@@ -1,5 +1,5 @@
 export const teamPlans = [
-  { seats: 5, price: 9.99 },
+  { seats: 5, price: 4.99 },
   { seats: 15, price: 19.99 },
 ] as const;
 
@@ -21,5 +21,6 @@ export interface TeamOrder {
   members: number;
   created_at: string;
   paid_at: string | null;
+  amount?: number;
   test?: boolean;
 }

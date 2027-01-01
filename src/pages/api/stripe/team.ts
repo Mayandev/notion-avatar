@@ -137,7 +137,7 @@ export default async function handler(
     }
     const { data: order, error } = await db
       .from('team_orders')
-      .select(`${fields},session_id`)
+      .select(`${fields},session_id,amount`)
       .eq('id', id)
       .eq('user_id', user.id)
       .maybeSingle();
@@ -157,11 +157,18 @@ export default async function handler(
           throw new Error('Invalid order');
         if (session.payment_status === 'paid')
           paid = await settleTeam(db, session);
-        else
+        else {
+          const plan = teamPrice(order.members);
+          const matchesPrice =
+            plan &&
+            order.amount === Math.round(plan.price * 100) &&
+            session.amount_total === order.amount &&
+            session.currency === 'usd';
           return res.json({
             pending: true,
-            url: session.status === 'open' ? session.url : null,
+            url: session.status === 'open' && matchesPrice ? session.url : null,
           });
+        }
       }
       if (Date.parse(paid) < Date.now() - 30 * 86400000)
         return res.status(410).end();
@@ -175,6 +182,7 @@ export default async function handler(
         order: {
           id,
           members: order.members,
+          amount: order.amount,
           paid_at: paid,
           created_at: order.created_at,
         },

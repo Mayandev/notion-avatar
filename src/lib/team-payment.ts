@@ -14,6 +14,8 @@ export async function settleTeam(
   } = session.metadata || {};
   const n = Number(members);
   const plan = teamPrice(n);
+  // Old sessions can settle only against the exact amount in their order.
+  const legacySmallTeam = plan?.seats === 5 && session.amount_total === 999;
   const intent =
     typeof session.payment_intent === 'string'
       ? session.payment_intent
@@ -26,7 +28,8 @@ export async function settleTeam(
     session.mode !== 'payment' ||
     session.payment_status !== 'paid' ||
     session.currency !== 'usd' ||
-    session.amount_total !== Math.round(plan.price * 100) ||
+    (!legacySmallTeam &&
+      session.amount_total !== Math.round(plan.price * 100)) ||
     !intent
   )
     throw new Error('Invalid team checkout');

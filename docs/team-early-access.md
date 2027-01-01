@@ -4,7 +4,7 @@
 
 A signed-in user selects 2–15 photos and confirms permission from everyone. The first two or three people get a portrait and a small group image. The browser receives watermarked images at up to 320 px wide for each portrait and 640 px for the group. Each account can start one batch in a rolling 24-hour period, including accounts that have already paid. A refresh, a retry or a return from Stripe uses the existing batch.
 
-The original number of photos determines the one-time price. Teams of 2–5 pay USD 9.99 and teams of 6–15 pay USD 19.99. New checkouts require a completed preview. The database copies portraits to the order at checkout, including the group only when everyone was in the preview. The server releases originals after Stripe payment verification. Existing orders keep their original delivery flow.
+The original number of photos determines the one-time price. Teams of 2–5 pay USD 4.99 and teams of 6–15 pay USD 19.99. New checkouts require a completed preview. The database copies portraits to the order at checkout, including the group only when everyone was in the preview. The server releases originals after Stripe payment verification. Existing orders keep their original delivery flow.
 
 After payment, teams of 2–3 can download immediately. Larger teams continue generation for the remaining members and the full group. The server draws a connected circular outline around the finished portraits in upload order, with up to five people per row. The watermarked group preview and team.png share the same composition for the same members. This step makes no additional model request. Older saved group images stay available unchanged. Individual downloads keep the white background. ZIP downloads optionally remove the background in the browser.
 
@@ -17,7 +17,7 @@ After payment, teams of 2–3 can download immediately. Larger teams continue ge
 
 ## Release checks
 
-1. Apply the team orders migration first, then `supabase/migrations/20261228090000_team_previews.sql` in the target database before deploying the new endpoints. Verify pg_cron schedules both cleanup jobs. The migration adds private preview tables, functions and a cleanup job. The checkout function saves the order and images in one transaction. It leaves existing orders intact.
+1. Apply the team orders migration first, then `supabase/migrations/20261228090000_team_previews.sql` in the target database before deploying the new endpoints. Apply `supabase/migrations/20270101030000_small_team_price.sql` before deploying the USD 4.99 price. It preserves existing USD 9.99 orders. Verify pg_cron schedules both cleanup jobs. The migration adds private preview tables, functions and a cleanup job. The checkout function saves the order and images in one transaction. It leaves existing orders intact.
 2. Confirm the Gemini, Supabase and Stripe configuration and the app return URL. Use Stripe test credentials on a preview deployment. Verify that the function bundle for `/api/ai/team` includes `public/watermark.png`.
 3. Run `npm test` and `npm run build`. Check a three-person and a six-person batch. Interrupt generation, resume, cancel checkout and return, verify no unpaid downloads, then test payment recovery and both ZIP formats. A six-person batch should reuse three portraits and generate three more plus the full group.
 4. When releasing, publish the matching ten locale files from the same commit with `bash infra/static/release.sh deploy` alongside the web deployment. To roll back the web app, keep the additive migration while any new checkouts are outstanding.

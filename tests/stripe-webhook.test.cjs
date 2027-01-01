@@ -316,4 +316,12 @@ test('team webhook matches the paid amount, session, owner, group size and order
     amount: 1999,
   });
   assert.equal(f.calls[0].row.payment_intent, 'pi_team');
+  order.amount_total = 499;
+  assert.equal(await send(), 500);
+  order.metadata.members = '5';
+  for (const amount of [499, 999]) {
+    order.amount_total = amount;
+    assert.equal(await send(), 200);
+    assert.equal(f.calls.at(-1).filters.amount, amount);
+  }
 });
